@@ -1,0 +1,2776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NEXA 数字人在线版</title>
+<style>
+  :root{
+    --paper:#f7f4ee; --surface:#fffefb; --surface-2:#f2eee6;
+    --ink-1:#2a2620; --ink-2:#4a4438; --ink-3:#7a7368;
+    --hairline:rgba(42,38,32,.10); --hairline-strong:rgba(42,38,32,.18);
+    --accent:#b2431d; --accent-ink:#8a3314; --accent-soft:rgba(178,67,29,.10);
+    --sidebar:#1b1917; --sidebar-2:#262320; --sidebar-line:#302c28;
+    --green:#3f6f4f; --amber:#a06b2a; --red:#a33b2f; --blue:#3a5a8a;
+    --r-sm:6px; --r-control:8px; --r-card:12px; --r-panel:16px;
+    --shadow:0 1px 2px rgba(42,38,32,.06), 0 4px 12px rgba(42,38,32,.05);
+    --ease:cubic-bezier(.22,1,.36,1);
+    --mono:"JetBrains Mono","Cascadia Code",ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;min-height:100vh}
+  body{
+    font-family:"DM Sans","Inter","PingFang SC","Microsoft YaHei",-apple-system,sans-serif;
+    background:var(--paper); color:var(--ink-1); font-size:13px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:rgba(178,67,29,.25)}
+  code{font-family:var(--mono);font-size:.92em;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+  button{font-family:inherit}
+
+  /* ---------- app shell ---------- */
+  .app{ display:grid; grid-template-columns:236px 1fr; min-height:100vh; }
+  .sidebar{
+    background:var(--sidebar); color:#e9e3d8; padding:20px 14px 16px;
+    display:flex; flex-direction:column; gap:22px;
+    border-right:1px solid var(--sidebar-line);
+    position:sticky; top:0; height:100vh;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; padding:0 6px; }
+  .brand-logo{
+    width:32px; height:32px; border-radius:9px; background:var(--accent);
+    color:#fff; display:grid; place-items:center; font-weight:600; font-size:14px;
+  }
+  .brand-text{ display:flex; flex-direction:column; line-height:1.2; }
+  .brand-text strong{ font-size:15px; font-weight:600; letter-spacing:.02em; }
+  .brand-text span{ font-size:10px; color:#8e8678; margin-top:3px; letter-spacing:.04em; }
+
+  .sidebar-section{ padding:0 4px; }
+  .sidebar-label{ font-size:10px; color:#6e6758; letter-spacing:.10em; margin-bottom:8px; text-transform:uppercase; }
+  .nav{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
+  .nav button{
+    width:100%; display:flex; align-items:center; gap:10px;
+    background:transparent; border:0; color:#c9c2b5;
+    padding:9px 12px; border-radius:var(--r-control); font-size:12.5px; font-weight:500;
+    cursor:pointer; text-align:left;
+    transition:background .15s var(--ease), color .15s var(--ease);
+  }
+  .nav button:hover{ background:#262220; color:#f0ebe0; }
+  .nav button.active{ background:#332d27; color:#fff; }
+  .nav svg{ width:16px; height:16px; flex-shrink:0; }
+  .sidebar-foot{
+    margin-top:auto; padding:12px 8px 4px; border-top:1px solid var(--sidebar-line);
+    font-size:10.5px; color:#6e6758; display:flex; flex-direction:column; gap:6px;
+  }
+  .status-line{ display:flex; align-items:center; gap:6px; }
+  .dot{ width:6px; height:6px; border-radius:50%; background:#5a8a6a; flex-shrink:0; }
+  .status-line.down .dot{ background:var(--red); }
+  .status-line.down{ color:var(--red); }
+  .status-line.checking .dot{ background:var(--ink-3); }
+  .version{ font-size:10px; color:#5f5849; letter-spacing:.04em; }
+
+  .main{ min-width:0; display:flex; flex-direction:column; }
+  .topbar{
+    height:56px; border-bottom:1px solid var(--hairline);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 28px; background:var(--paper);
+    position:sticky; top:0; z-index:10;
+  }
+  .breadcrumb{ font-size:12px; color:var(--ink-3); }
+  .breadcrumb b{ color:var(--ink-1); font-weight:600; margin-left:4px; }
+  .topbar-right{ display:flex; align-items:center; gap:10px; }
+  .search{
+    display:flex; align-items:center; gap:8px;
+    background:var(--surface); border:1px solid var(--hairline);
+    border-radius:var(--r-control); padding:7px 12px; min-width:240px;
+  }
+  .search input{ border:0; background:transparent; font:inherit; font-size:12.5px; flex:1; outline:none; }
+  .search kbd{
+    font-size:10px; padding:2px 6px; border:1px solid var(--hairline);
+    border-radius:4px; color:var(--ink-3); background:var(--surface-2);
+    font-family:var(--mono);
+  }
+  .icon-btn{
+    width:32px; height:32px; border-radius:var(--r-control);
+    background:transparent; border:0; display:grid; place-items:center;
+    color:var(--ink-2); cursor:pointer;
+    transition:background .15s var(--ease);
+  }
+  .icon-btn:hover{ background:var(--surface-2); }
+  .icon-btn .badge-dot{
+    position:absolute; margin-top:-8px; margin-left:10px;
+    width:6px; height:6px; background:var(--accent); border-radius:50%;
+  }
+
+  .page{ padding:32px 40px 48px; max-width:1280px; }
+  .hidden{ display:none !important; }
+  .page-head{ margin-bottom:24px; }
+  .page-head .kicker{ font-size:11px; color:var(--ink-3); margin-bottom:8px; letter-spacing:.06em; text-transform:uppercase; }
+  .page-head h1{ margin:0 0 8px; font-size:26px; font-weight:600; letter-spacing:-.015em; }
+  .page-head p{ margin:0; color:var(--ink-2); font-size:13px; max-width:600px; line-height:1.55; }
+  .page-head.row{ display:flex; align-items:flex-end; justify-content:space-between; gap:24px; }
+
+  /* ---------- buttons ---------- */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    background:var(--surface); border:1px solid var(--hairline-strong);
+    color:var(--ink-1); font-size:12.5px; font-weight:500;
+    padding:9px 16px; border-radius:var(--r-control); cursor:pointer;
+    transition:background .15s var(--ease), border-color .15s var(--ease), transform .1s var(--ease);
+    white-space:nowrap;
+  }
+  .btn:hover{ background:var(--surface-2); }
+  .btn:active{ transform:translateY(1px); }
+  .btn.primary{ background:var(--accent); color:#fff; border-color:var(--accent); }
+  .btn.primary:hover{ background:var(--accent-ink); border-color:var(--accent-ink); }
+  .btn.danger{ color:var(--red); border-color:rgba(163,59,47,.35); }
+  .btn.danger:hover{ background:rgba(163,59,47,.06); }
+  .btn.ghost{ background:transparent; border-color:transparent; color:var(--ink-2); }
+  .btn.ghost:hover{ background:var(--surface-2); }
+  .btn.sm{ padding:6px 12px; font-size:11.5px; }
+  .btn.full{ width:100%; }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; }
+  .btn svg{ width:14px; height:14px; flex-shrink:0; }
+
+  /* ---------- panels / cards ---------- */
+  .panel{
+    background:var(--surface); border:1px solid var(--hairline);
+    border-radius:var(--r-panel); box-shadow:var(--shadow);
+  }
+  .panel-pad{ padding:24px 28px; }
+  .section-title{ font-size:12px; color:var(--ink-2); font-weight:600; margin:0 0 10px; }
+  .muted{ color:var(--ink-3); font-size:12px; }
+
+  /* ---------- empty state ---------- */
+  .empty{
+    text-align:center; padding:72px 24px; color:var(--ink-2);
+  }
+  .empty .glyph{
+    width:64px; height:64px; border-radius:16px; background:var(--surface-2);
+    display:grid; place-items:center; margin:0 auto 16px; color:var(--ink-3);
+  }
+  .empty h3{ margin:0 0 8px; font-size:16px; font-weight:600; color:var(--ink-1); }
+  .empty p{ margin:0 0 20px; font-size:12.5px; max-width:360px; margin-left:auto; margin-right:auto; }
+
+  /* ---------- human grid ---------- */
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:20px; }
+  .human-card{
+    background:var(--surface); border:1px solid var(--hairline); border-radius:var(--r-card);
+    overflow:hidden; cursor:pointer; transition:transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease);
+  }
+  .human-card:hover{ transform:translateY(-3px); box-shadow:var(--shadow); border-color:var(--hairline-strong); }
+  .human-visual{
+    aspect-ratio:1/1; display:grid; place-items:center; font-size:34px; font-weight:600;
+    color:var(--ink-3); position:relative; overflow:hidden;
+    background:var(--surface-2); border-bottom:1px solid var(--hairline);
+  }
+  .human-visual-letter{ position:relative; z-index:1; }
+  .human-visual img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .human-meta{ padding:14px 16px; display:flex; flex-direction:column; gap:8px; }
+  .human-name{ font-size:14px; font-weight:600; color:var(--ink-1); }
+  .human-sub{ font-size:11px; color:var(--ink-3); display:flex; gap:8px; align-items:center; }
+  .cell-human{ display:flex; align-items:center; gap:10px; }
+  .mini-avatar{ width:32px; height:32px; border-radius:9px; object-fit:cover; border:1px solid var(--hairline); background:var(--surface-2); flex-shrink:0; }
+  .mini-initial{ width:32px; height:32px; border-radius:9px; background:var(--surface-2); border:1px solid var(--hairline); display:grid; place-items:center; color:var(--ink-3); font-size:12px; font-weight:600; flex-shrink:0; }
+
+  /* ---------- badges ---------- */
+  .badge{
+    display:inline-flex; align-items:center; gap:4px;
+    font-size:10.5px; padding:3px 8px; border-radius:999px; font-weight:500;
+    background:var(--surface-2); color:var(--ink-2); border:1px solid var(--hairline);
+  }
+  .badge.green{ background:rgba(63,111,79,.12); color:var(--green); border-color:rgba(63,111,79,.28); }
+  .badge.amber{ background:rgba(160,107,42,.12); color:var(--amber); border-color:rgba(160,107,42,.28); }
+  .badge.red{ background:rgba(163,59,47,.10); color:var(--red); border-color:rgba(163,59,47,.25); }
+  .badge.accent{ background:var(--accent-soft); color:var(--accent); border-color:rgba(178,67,29,.28); }
+  .badge.blue{ background:rgba(58,90,138,.10); color:var(--blue); border-color:rgba(58,90,138,.25); }
+  .badge .dot-inline{ width:5px; height:5px; border-radius:50%; background:currentColor; }
+
+  /* ---------- table ---------- */
+  .table-wrap{ overflow-x:auto; }
+  table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  th,td{ text-align:left; padding:14px 16px; border-bottom:1px solid var(--hairline); vertical-align:middle; }
+  th{ font-size:10.5px; color:var(--ink-3); font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+  td strong{ font-weight:600; color:var(--ink-1); }
+  tr:last-child td{ border-bottom:0; }
+  tbody tr:hover{ background:rgba(42,38,32,.02); }
+  .row-actions{ display:flex; gap:6px; justify-content:flex-end; }
+  .row-actions .btn{ padding:5px 11px; font-size:11.5px; }
+
+  /* ---------- wizard ---------- */
+  .steps{ display:flex; align-items:center; gap:12px; margin-bottom:24px; font-size:12.5px; flex-wrap:wrap; }
+  .steps .step{ display:flex; align-items:center; gap:8px; color:var(--ink-3); }
+  .steps .step.active{ color:var(--ink-1); font-weight:600; }
+  .steps .step.done{ color:var(--green); }
+  .step-num{
+    width:26px; height:26px; border-radius:50%; display:grid; place-items:center;
+    border:1px solid var(--hairline-strong); font-size:11.5px; font-weight:600;
+    background:var(--surface); transition:all .2s var(--ease);
+  }
+  .step.active .step-num{ background:var(--accent); color:#fff; border-color:var(--accent); transform:scale(1.05); }
+  .step.done .step-num{ background:rgba(63,111,79,.18); color:var(--green); border-color:rgba(63,111,79,.35); }
+  .step-line{ width:32px; height:1px; background:var(--hairline-strong); }
+
+  /* ---------- forms ---------- */
+  .field{ margin-bottom:20px; }
+  .field label{ display:block; font-size:11.5px; color:var(--ink-2); font-weight:600; margin-bottom:7px; }
+  .field .hint{ font-size:11px; color:var(--ink-3); margin-top:5px; }
+  .field input, .field textarea, .field select{
+    width:100%; background:var(--surface); border:1px solid var(--hairline-strong);
+    border-radius:var(--r-control); padding:10px 13px; font:inherit; font-size:13px;
+    color:var(--ink-1); outline:none;
+    transition:border-color .15s var(--ease), box-shadow .15s var(--ease);
+  }
+  .field input:focus, .field textarea:focus, .field select:focus{
+    border-color:var(--accent); box-shadow:0 0 0 3px rgba(178,67,29,.10);
+  }
+  .field textarea{ resize:vertical; min-height:120px; line-height:1.6; }
+  .field-row{ display:flex; gap:12px; }
+  .field-row > *{ flex:1; }
+
+  /* ---------- level cards ---------- */
+  .level-grid{ display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:12px; }
+  .level-card{
+    background:var(--surface); border:1.5px solid var(--hairline-strong); border-radius:var(--r-card);
+    padding:22px; cursor:pointer; position:relative;
+    transition:border-color .2s var(--ease), background .2s var(--ease), transform .15s var(--ease);
+  }
+  .level-card:hover{ border-color:var(--accent); transform:translateY(-2px); }
+  .level-card.selected{ border-color:var(--accent); background:linear-gradient(180deg,var(--accent-soft),var(--surface) 60%); }
+  .level-card .check{
+    position:absolute; top:16px; right:16px; width:22px; height:22px; border-radius:50%;
+    background:var(--accent); color:#fff; display:grid; place-items:center; font-size:12px;
+    opacity:0; transform:scale(.6); transition:all .2s var(--ease);
+  }
+  .level-card.selected .check{ opacity:1; transform:scale(1); }
+  .level-icon{
+    width:40px; height:40px; border-radius:10px; background:var(--surface-2);
+    display:grid; place-items:center; margin-bottom:12px; color:var(--ink-2);
+  }
+  .level-icon svg{ width:20px; height:20px; }
+  .level-card h3{ margin:0 0 6px; font-size:15px; font-weight:600; }
+  .level-card p{ margin:0 0 12px; font-size:12px; color:var(--ink-2); line-height:1.5; }
+  .level-card ul{ margin:0; padding-left:18px; font-size:11px; color:var(--ink-3); line-height:1.7; }
+
+  /* ---------- upload ---------- */
+  .upload-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin-top:12px; }
+  .upload-card{
+    background:var(--surface); border:1.5px dashed var(--hairline-strong); border-radius:var(--r-card);
+    padding:28px 22px; text-align:center; cursor:pointer;
+    transition:border-color .2s var(--ease), background .2s var(--ease);
+    position:relative;
+  }
+  .upload-card:hover{ border-color:var(--accent); }
+  .upload-card.done{ border-style:solid; border-color:var(--green); background:rgba(63,111,79,.05); }
+  .upload-card .upload-icon{ width:36px; height:36px; margin:0 auto 10px; color:var(--ink-3); }
+  .upload-card.done .upload-icon{ color:var(--green); }
+  .upload-card h4{ margin:0 0 4px; font-size:13px; font-weight:600; }
+  .upload-card .hint{ font-size:11px; color:var(--ink-3); }
+  .upload-card .filename{
+    margin-top:10px; font-size:11px; color:var(--green); font-weight:600;
+    font-family:var(--mono); word-break:break-all;
+  }
+  .upload-card input[type=file]{ display:none; }
+
+  /* ---------- detail ---------- */
+  .detail-hero{
+    display:flex; align-items:flex-start; gap:24px; padding:28px 32px;
+    border-bottom:1px solid var(--hairline);
+  }
+  .detail-avatar{
+    width:104px; height:104px; border-radius:16px; flex-shrink:0;
+    background:var(--surface-2); border:1px solid var(--hairline);
+    display:grid; place-items:center; color:var(--ink-3); font-size:32px; font-weight:600;
+    overflow:hidden; background-size:cover; background-position:center;
+  }
+  .detail-info{ flex:1; }
+  .detail-info h2{ margin:0 0 10px; font-size:22px; font-weight:600; letter-spacing:-.01em; }
+  .detail-info .meta{ display:flex; gap:8px; align-items:center; color:var(--ink-3); font-size:12px; flex-wrap:wrap; }
+  .detail-grid{ display:grid; grid-template-columns:280px 1fr; gap:24px; padding:28px 32px; }
+  .detail-card{ background:var(--surface-2); border-radius:var(--r-card); padding:20px; }
+  .detail-card h4{ margin:0 0 12px; font-size:11px; color:var(--ink-2); font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+  .check-list{ list-style:none; padding:0; margin:0; font-size:12.5px; }
+  .check-list li{ display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--hairline); }
+  .check-list li:last-child{ border-bottom:0; }
+  .check-list .ok{ color:var(--green); font-weight:700; }
+  .check-list .no{ color:var(--ink-3); }
+
+  .gen-notice{
+    margin-top:12px; padding:10px 12px; border-radius:var(--r-control);
+    background:rgba(150,60,50,.07); border:1px solid rgba(150,60,50,.22);
+    color:var(--red); font-size:12px; line-height:1.6;
+  }
+  .gen-notice.info{ background:rgba(58,90,138,.06); border-color:rgba(58,90,138,.2); color:var(--ink-2); }
+  .gen-notice[hidden]{ display:none; }
+  .generation-progress{
+    background:rgba(58,90,138,.06); border-radius:var(--r-control); padding:14px 16px;
+    margin-top:14px; font-size:12px; display:none;
+  }
+  .generation-progress.show{ display:block; }
+  .generation-progress .progress-track{
+    height:4px; background:var(--hairline); border-radius:2px; margin-top:8px; overflow:hidden;
+  }
+  .generation-progress .progress-bar{
+    height:100%; background:var(--blue); border-radius:2px;
+    transition:width .4s var(--ease);
+  }
+  .generation-steps{ font-size:11px; color:var(--ink-3); display:flex; flex-direction:column; gap:4px; }
+  .generation-steps .gstep{ display:flex; align-items:center; gap:6px; }
+  .generation-steps .gstep.active{ color:var(--ink-1); font-weight:600; }
+  .generation-steps .gstep.done{ color:var(--green); }
+
+  .generated-result{
+    margin-top:14px; padding:14px; background:rgba(63,111,79,.06);
+    border-radius:var(--r-control); display:none;
+  }
+  .generated-result.show{ display:block; }
+  .generated-result video{ width:100%; border-radius:var(--r-control); max-height:320px; background:#000; }
+
+  /* ---------- provider grid ---------- */
+  .provider-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:18px; margin-top:16px; }
+  .provider-card{
+    background:var(--surface); border:1px solid var(--hairline); border-radius:var(--r-card);
+    padding:22px; display:flex; flex-direction:column; gap:12px;
+    transition:border-color .2s var(--ease), box-shadow .2s var(--ease);
+  }
+  .provider-card:hover{ box-shadow:var(--shadow); }
+  .provider-card.default{ border-color:var(--accent); }
+  .provider-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .provider-head h3{ margin:0; font-size:14px; font-weight:600; }
+  .provider-head .sub{ font-size:11px; color:var(--ink-3); margin-top:2px; }
+  .provider-desc{ font-size:12.5px; color:var(--ink-2); line-height:1.55; }
+  .provider-free{ font-size:11.5px; color:var(--ink-3); display:flex; align-items:center; gap:6px; }
+  .provider-free svg{ width:13px; height:13px; flex-shrink:0; }
+  .guide{
+    background:var(--surface-2); border-radius:var(--r-control); padding:14px 16px; font-size:11.5px;
+  }
+  .guide strong{ display:block; margin-bottom:8px; font-size:10.5px; color:var(--ink-2); letter-spacing:.06em; text-transform:uppercase; }
+  .guide ol{ margin:0; padding-left:20px; color:var(--ink-2); }
+  .guide li{ margin-bottom:5px; line-height:1.6; }
+  .key-row{ display:flex; gap:8px; }
+  .key-row input{ flex:1; }
+  .key-row input{ background:var(--surface); border:1px solid var(--hairline-strong); border-radius:var(--r-control); padding:8px 12px; font:inherit; font-size:12px; outline:none; font-family:var(--mono); }
+  .key-row input:focus{ border-color:var(--accent); }
+  .key-status{ font-size:10.5px; color:var(--green); display:flex; align-items:center; gap:4px; }
+  .key-status.saved{ color:var(--green); }
+  .key-status.empty{ color:var(--ink-3); }
+  .key-status svg{ width:12px; height:12px; }
+
+  /* ---------- tutorials ---------- */
+  .tutorial-card{
+    background:var(--surface); border:1px solid var(--hairline); border-radius:var(--r-card);
+    padding:26px 28px; margin-bottom:18px;
+  }
+  .tutorial-card h3{
+    margin:0 0 8px; font-size:16px; font-weight:600;
+    display:flex; align-items:center; gap:10px;
+  }
+  .tutorial-card .intro{ margin:0 0 16px; font-size:12.5px; color:var(--ink-2); line-height:1.55; }
+  .tutorial-card ol{ padding-left:20px; font-size:12.5px; color:var(--ink-2); line-height:1.7; }
+  .tutorial-card ol li{ margin-bottom:8px; }
+  .tutorial-card ol li:last-child{ margin-bottom:0; }
+  .tutorial-card .warn{
+    margin-top:14px; padding:12px 14px; background:rgba(160,107,42,.08);
+    border-left:3px solid var(--amber); border-radius:var(--r-control);
+    font-size:11.5px; color:var(--ink-2); line-height:1.55;
+  }
+  .compliance{
+    background:rgba(160,107,42,.08); border-left:4px solid var(--amber);
+    padding:18px 22px; border-radius:var(--r-control); margin-top:24px; font-size:12.5px;
+    line-height:1.65;
+  }
+  .compliance strong{ color:var(--amber); display:block; margin-bottom:8px; font-size:13px; }
+  .compliance ul{ margin:8px 0 0; padding-left:20px; color:var(--ink-2); }
+  .compliance li{ margin-bottom:4px; }
+
+  /* ---------- settings data-dir ---------- */
+  .data-dir-panel{ margin-top:24px; }
+  .data-dir-path{
+    display:flex; align-items:center; gap:8px;
+    background:var(--surface-2); padding:10px 14px; border-radius:var(--r-control);
+    font-family:var(--mono); font-size:11.5px; color:var(--ink-2);
+    margin:10px 0 14px; word-break:break-all;
+  }
+
+  /* ---------- modal / toast ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(20,18,16,.5);
+    display:grid; place-items:center; z-index:50; opacity:0;
+    pointer-events:none; transition:opacity .2s var(--ease);
+    backdrop-filter:blur(2px);
+  }
+  .modal-overlay.open{ opacity:1; pointer-events:auto; }
+  .modal{
+    background:var(--surface); border-radius:var(--r-panel);
+    width:min(460px,92vw); padding:28px; box-shadow:0 20px 60px rgba(0,0,0,.35);
+    transform:translateY(10px); transition:transform .2s var(--ease);
+  }
+  .modal-overlay.open .modal{ transform:translateY(0); }
+  .modal h3{ margin:0 0 8px; font-size:16px; font-weight:600; }
+  .modal p{ margin:0; font-size:13px; color:var(--ink-2); line-height:1.55; }
+  .modal .field{ margin-top:16px; }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:22px; }
+
+  .toast-container{
+    position:fixed; bottom:24px; right:24px; z-index:60;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .toast{
+    background:var(--ink-1); color:#f4efe4;
+    padding:12px 16px; border-radius:var(--r-control); font-size:12.5px;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);
+    transform:translateY(20px); opacity:0;
+    transition:all .25s var(--ease);
+    display:flex; align-items:flex-start; gap:10px;
+    max-width:380px; line-height:1.5;
+  }
+  .toast.show{ transform:translateY(0); opacity:1; }
+  .toast.success{ background:var(--green); }
+  .toast.error{ background:var(--red); }
+  .toast-dot{ width:6px; height:6px; border-radius:50%; background:currentColor; margin-top:6px; flex-shrink:0; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 1024px){
+    .app{ grid-template-columns:200px 1fr; }
+    .page{ padding:24px; }
+    .level-grid{ grid-template-columns:1fr; }
+    .detail-grid{ grid-template-columns:1fr; }
+    .provider-grid{ grid-template-columns:1fr; }
+  }
+  @media (max-width: 720px){
+    .app{ grid-template-columns:1fr; }
+    .sidebar{ position:relative; height:auto; min-width:0; padding:12px 12px 8px; gap:10px; border-right:0; border-bottom:1px solid var(--sidebar-line); }
+    .sidebar-section{ padding:0; }
+    .sidebar-label{ display:none; }
+    .nav{ flex-direction:row; overflow-x:auto; gap:4px; padding-bottom:2px; scrollbar-width:none; }
+    .nav::-webkit-scrollbar{ display:none; }
+    .nav li{ flex:0 0 auto; }
+    .nav button{ width:auto; white-space:nowrap; padding:8px 10px; }
+    .nav svg{ display:none; }
+    .sidebar-foot{ display:none; }
+    .page-head.row{ flex-direction:column; align-items:flex-start; }
+    .search{ min-width:0; }
+    .search kbd{ display:none; }
+    .topbar{ padding:0 14px; }
+    .breadcrumb{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  }
+  /* ---------- 模型设置 / 生成历史 ---------- */
+  .model-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:14px 18px; margin-bottom:14px; }
+  @media (max-width:720px){ .model-grid{ grid-template-columns:1fr; } }
+  .model-row{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    margin:2px 0 12px; padding:9px 12px; background:var(--surface-2);
+    border-radius:var(--r-control); font-size:11.5px; color:var(--ink-3);
+  }
+  .model-tag{ font-family:var(--mono); font-size:11px; color:var(--ink-2); }
+  .link-btn{
+    border:none; background:none; color:var(--accent); cursor:pointer;
+    font:inherit; font-size:11.5px; padding:0; text-decoration:underline; text-underline-offset:2px;
+  }
+  .link-btn:hover{ opacity:.8; }
+  .history-list{ display:flex; flex-direction:column; gap:12px; }
+  .history-item{
+    display:flex; gap:14px; align-items:flex-start; padding:12px;
+    background:var(--surface-2); border-radius:var(--r-control);
+  }
+  .history-item video{
+    width:150px; height:auto; max-height:180px; border-radius:8px; background:#000; flex-shrink:0;
+  }
+  .history-meta{ flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; }
+  .history-title{ font-size:12.5px; font-weight:600; color:var(--ink-1); }
+  .history-meta .muted{ font-size:11px; line-height:1.5; }
+  .history-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:2px; }
+  @media (max-width:720px){ .history-item{ flex-direction:column; } .history-item video{ width:100%; } }
+  /* ---------- 校园计划 ---------- */
+  .campus-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+  .campus-tabs button{border:1px solid var(--hairline-strong);background:var(--surface);color:var(--ink-2);padding:7px 14px;border-radius:999px;font-size:12.5px;cursor:pointer;transition:border-color .18s,color .18s,background .18s}
+  .campus-tabs button:hover{border-color:var(--accent);color:var(--accent-ink)}
+  .campus-tabs button.active{background:var(--ink-1);border-color:var(--ink-1);color:#f7f4ee}
+  .campus-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border:1px solid var(--hairline);border-radius:var(--r-card);background:var(--surface)}
+  .campus-toolbar select{min-width:200px}
+  .campus-toolbar-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin-right:10px}
+  .campus-toolbar-hint{font-size:12px;color:var(--ink-3)}
+  .campus-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
+  .campus-card{border:1px solid var(--hairline);border-radius:var(--r-card);background:var(--surface);padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}
+  .campus-card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .campus-card-head h3{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em}
+  .campus-card-sub{margin:0;font-size:12px;color:var(--ink-3)}
+  .campus-card-text{margin:0;font-size:12.5px;color:var(--ink-2)}
+  .campus-card-script{margin:0;font-size:12.5px;line-height:1.6;color:var(--ink-2);background:var(--surface-2);border-left:2px solid var(--accent);padding:8px 10px;border-radius:0 var(--r-sm) var(--r-sm) 0;white-space:pre-wrap;max-height:120px;overflow:auto}
+  .campus-tags{display:flex;gap:6px;flex-wrap:wrap}
+  .campus-tag{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--ink-3)}
+  .campus-tag.danger{background:rgba(163,59,47,.12);color:var(--red)}
+  .campus-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+  .campus-actions a.btn{text-decoration:none;display:inline-flex;align-items:center}
+  .campus-h3{margin:0 0 10px;font-size:14px;font-weight:650}
+  .campus-form-hint{margin:-4px 0 10px;font-size:12px;color:var(--ink-3)}
+  .campus-error{margin:6px 0 0;font-size:12px;color:var(--red)}
+  .campus-preview{margin-bottom:14px}
+  .campus-preview-text{margin:0;white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.75;color:var(--ink-2);background:var(--surface-2);border-radius:var(--r-sm);padding:12px 14px;max-height:260px;overflow:auto}
+  .campus-faq-list{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto;margin-bottom:12px}
+  .campus-faq{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--hairline);border-radius:var(--r-sm);cursor:pointer}
+  .campus-faq:hover{border-color:var(--hairline-strong);background:var(--surface-2)}
+  .campus-faq input{margin-top:3px}
+  .campus-faq b{display:block;font-weight:600;font-size:12.5px;color:var(--ink-1)}
+  .campus-faq em{display:block;font-style:normal;font-size:12px;color:var(--ink-3);margin-top:2px;line-height:1.5}
+  .campus-var-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .campus-table-wrap{overflow:auto;border:1px solid var(--hairline);border-radius:var(--r-sm)}
+  .campus-table{width:100%;border-collapse:collapse;font-size:12px}
+  .campus-table th{text-align:left;padding:8px 10px;background:var(--surface-2);color:var(--ink-3);font-weight:600;white-space:nowrap}
+  .campus-table td{padding:8px 10px;border-top:1px solid var(--hairline);vertical-align:top}
+  .campus-check{margin-top:10px;padding:10px 12px;border-radius:var(--r-sm);font-size:12.5px}
+  .campus-check.ok{background:rgba(63,111,79,.10);color:var(--green)}
+  .campus-check.bad{background:rgba(163,59,47,.10);color:var(--red)}
+  .invalid{border-color:var(--red)!important;box-shadow:0 0 0 3px rgba(163,59,47,.12)!important}
+  @media (max-width:760px){ .campus-grid{grid-template-columns:1fr} .campus-toolbar{align-items:flex-start;flex-direction:column;gap:8px} }
+  @media (max-width:480px){ .campus-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none} .campus-tabs::-webkit-scrollbar{display:none} .campus-tabs button{flex:0 0 auto} }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">N</div>
+      <div class="brand-text">
+        <strong>NEXA</strong>
+        <span>数字人工作台</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">工作区</div>
+      <ul class="nav" id="nav">
+        <li><button data-route="humans" class="active">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+          我的数字人</button></li>
+        <li><button data-route="create">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          创建数字人</button></li>
+        <li><button data-route="manage">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+          管理数字人</button></li>
+        <li><button data-route="campus">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5L12 21l9-4.5"/></svg>
+          校园计划</button></li>
+        <li><button data-route="tutorials">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h7a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-7a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h7z"/></svg>
+          教程中心</button></li>
+        <li><button data-route="settings">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          设置</button></li>
+      </ul>
+    </div>
+    <div class="sidebar-foot">
+      <div class="status-line up" id="svc-status"><span class="dot"></span> <span id="svc-status-text">正在检测服务…</span></div>
+      <div class="version">NEXA 网页版 v1.0</div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+    <header class="topbar">
+      <div class="breadcrumb">NEXA › <b id="crumb">我的数字人</b></div>
+      <div class="topbar-right">
+        <div class="search">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" style="width:14px;height:14px;color:var(--ink-3)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input placeholder="搜索数字人" id="global-search" />
+          <kbd>Ctrl K</kbd>
+        </div>
+        <button class="icon-btn" title="通知" style="position:relative">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ============ PAGE: HUMANS ============ -->
+    <section class="page" data-page="humans">
+      <div class="page-head row">
+        <div>
+          <div class="kicker">数字人工作区</div>
+          <h1>我的数字人</h1>
+          <p>点击任意数字人继续配置、生成视频或部署到直播与网页。</p>
+        </div>
+        <button class="btn primary" onclick="goto('create')">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          新建数字人
+        </button>
+      </div>
+      <div id="humans-content"></div>
+    </section>
+
+    <!-- ============ PAGE: CREATE (wizard) ============ -->
+    <section class="page hidden" data-page="create">
+      <div class="page-head">
+        <div class="kicker">创建数字人</div>
+        <h1>三步做出你的 AI 数字人</h1>
+        <p>选精细度 → 上传素材 → 进入工作台生成视频</p>
+      </div>
+      <div class="steps" id="wizard-steps">
+        <div class="step active" data-step="1"><span class="step-num">1</span> 选精细度</div>
+        <div class="step-line"></div>
+        <div class="step" data-step="2"><span class="step-num">2</span> 上传素材</div>
+        <div class="step-line"></div>
+        <div class="step" data-step="3"><span class="step-num">3</span> 完成</div>
+      </div>
+
+      <!-- step 1 -->
+      <div class="panel" data-wizard="1">
+        <div class="panel-pad">
+          <div class="field">
+            <label>数字人名称</label>
+            <input id="human-name" placeholder="例如：品牌代言人" maxlength="40" />
+          </div>
+          <div class="section-title">选择精细度</div>
+          <div class="level-grid">
+            <div class="level-card selected" data-level="L1">
+              <span class="check">✓</span>
+              <div class="level-icon">
+                <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              </div>
+              <h3>L1 · 照片数字人</h3>
+              <p>一张清晰正面照，生成口播视频</p>
+              <ul>
+                <li>1 张 JPG/PNG 照片</li>
+                <li>正面、五官清晰、光线均匀</li>
+                <li>无需录制视频</li>
+                <li>生成 1-3 分钟口播 MP4</li>
+              </ul>
+            </div>
+            <div class="level-card" data-level="L2">
+              <span class="check">✓</span>
+              <div class="level-icon">
+                <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M15 10l4.5-2.5v9L15 14"/><rect x="2" y="6" width="13" height="12" rx="2"/></svg>
+              </div>
+              <h3>L2 · 音色版数字人</h3>
+              <p>同一张照片 + 一段录音，用你自己的音色说话</p>
+              <ul>
+                <li>1 张 JPG/PNG 照片</li>
+                <li>10-30 秒清晰录音</li>
+                <li>自动复刻你的音色</li>
+                <li>生成时默认用你的声音</li>
+              </ul>
+            </div>
+          </div>
+          <div class="section-title" style="margin-top:22px">生成模式</div>
+          <div class="level-grid">
+            <div class="level-card selected" data-mode="half">
+              <span class="check">✓</span>
+              <div class="level-icon">
+                <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.2"/><path d="M5 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2"/></svg>
+              </div>
+              <h3>半身模式</h3>
+              <p>胸像 / 半身照，专注口播，面部清晰、表情自然</p>
+              <ul>
+                <li>上传一张半身或胸像照</li>
+                <li>按口播稿对口型说话</li>
+                <li>适合口播、讲解、带货</li>
+              </ul>
+            </div>
+            <div class="level-card" data-mode="full">
+              <span class="check">✓</span>
+              <div class="level-icon">
+                <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.6"/><path d="M12 8v7M8 21l4-6 4 6M6 11h12"/></svg>
+              </div>
+              <h3>全身模式</h3>
+              <p>全身站姿照，人物完整入镜，适合直播开场与展示</p>
+              <ul>
+                <li>上传一张全身站姿照</li>
+                <li>画面包含头到脚，光线均匀</li>
+                <li>适合直播、形象展示</li>
+              </ul>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:24px">
+            <button class="btn" onclick="goto('humans')">取消</button>
+            <button class="btn primary" onclick="wizardNext(1)">下一步：上传素材 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- step 2 -->
+      <div class="panel hidden" data-wizard="2">
+        <div class="panel-pad">
+          <div id="upload-area"></div>
+          <div style="display:flex;justify-content:space-between;margin-top:24px">
+            <button class="btn" onclick="wizardPrev(2)">← 上一步</button>
+            <button class="btn primary" id="btn-complete" onclick="wizardNext(2)">完成创建</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- step 3 -->
+      <div class="panel hidden" data-wizard="3">
+        <div class="empty">
+          <div class="glyph" style="color:var(--green)">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px"><path d="M20 6L9 17l-5-5"/></svg>
+          </div>
+          <h3>数字人已创建</h3>
+          <p>已进入工作台，填写口播稿即可生成视频。</p>
+          <button class="btn primary" onclick="goto('detail')">进入详情页 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PAGE: MANAGE ============ -->
+    <section class="page hidden" data-page="manage">
+      <div class="page-head">
+        <div class="kicker">批量管理</div>
+        <h1>管理数字人</h1>
+        <p>集中管理所有数字人：重命名、删除、进入详情。</p>
+      </div>
+      <div class="panel" id="manage-table"></div>
+    </section>
+
+    <!-- ============ PAGE: DETAIL ============ -->
+    <section class="page hidden" data-page="detail">
+      <div class="page-head">
+        <button class="btn ghost" onclick="goto('humans')" style="padding-left:0;gap:4px">
+          ← 我的数字人
+        </button>
+      </div>
+      <div class="panel">
+        <div class="detail-hero">
+          <div class="detail-avatar" id="detail-avatar">品</div>
+          <div class="detail-info">
+            <h2 id="detail-name">品牌代言人</h2>
+            <div class="meta">
+              <span class="badge green" id="detail-status"><span class="dot-inline"></span>待生成</span>
+              <span class="badge accent" id="detail-level">L2</span>
+              <span class="badge" id="detail-mode">半身模式</span>
+              <span class="badge" id="detail-voice">默认音色</span>
+              <span>dashscope · zh-CN</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn sm" onclick="renameCurrent()">重命名</button>
+            <button class="btn sm danger" onclick="deleteCurrent()">删除</button>
+          </div>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-card">
+            <h4>1 · 素材清单</h4>
+            <ul class="check-list" id="detail-assets"></ul>
+          </div>
+          <div>
+            <div class="detail-card">
+              <h4>2 · 生成视频</h4>
+              <div class="field">
+                <label>口播稿</label>
+                <textarea id="script" rows="6" maxlength="3000" placeholder="填写口播稿，建议 50-500 字。&#10;例如：大家好，欢迎来到我们的直播间，今天为大家带来…"></textarea>
+                <div class="hint"><span id="script-count">0</span> 字 · 建议 50-500 字 <span id="script-saved" style="color:var(--ink-3)"></span></div>
+                <div class="campus-actions" style="margin-top:8px">
+                  <button class="btn ghost sm" type="button" onclick="campusOpen('templates')">用模板写稿</button>
+                  <button class="btn ghost sm" type="button" onclick="campusOpen('qa')">用问答生成稿件</button>
+                  <button class="btn ghost sm" type="button" onclick="campusOpen('roles')">选角色语气</button>
+                </div>
+              </div>
+              <div class="model-row">
+                <span class="model-tag" id="detail-model-tag">wan2.2-s2v · 480P · longanyang</span>
+                <button class="link-btn" onclick="goto('settings')">调整模型</button>
+              </div>
+              <button class="btn primary full" id="btn-generate" onclick="generateVideo()">
+                <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 9-14 9V3z"/></svg>
+                生成视频
+              </button>
+              <div class="gen-notice" id="gen-notice" hidden></div>
+              <div class="generation-progress" id="gen-progress">
+                <div class="generation-steps" id="gen-steps"></div>
+                <div class="progress-track"><div class="progress-bar" id="gen-bar" style="width:0%"></div></div>
+                <div style="margin-top:10px"><button class="btn ghost sm" type="button" onclick="cancelGeneration()">取消本次生成</button></div>
+              </div>
+              <div class="generated-result" id="gen-result"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:20px">
+        <div class="panel-pad">
+          <h4 class="section-title">3 · 下载 / 部署</h4>
+          <p class="muted" style="margin:0 0 14px">生成后可导出 MP4、HTML 或 iframe 嵌入。</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn" onclick="deployAction('mp4')">
+              <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></svg>
+              下载 MP4
+            </button>
+            <button class="btn" onclick="deployAction('html')">
+              <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M14 3h7v7M21 3l-9 9"/></svg>
+              生成 HTML 文件
+            </button>
+            <button class="btn" onclick="deployAction('iframe')">
+              <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 10l-2 2 2 2M15 10l2 2-2 2"/></svg>
+              复制 iframe 代码
+            </button>
+          </div>
+          <div id="deploy-list" style="margin-top:16px"></div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:20px" id="history-panel">
+        <div class="panel-pad">
+          <h4 class="section-title">4 · 生成历史</h4>
+          <div id="video-history" class="history-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PAGE: CAMPUS ============ -->
+    <section class="page hidden" data-page="campus">
+      <div class="page-head">
+        <div class="kicker">校园数字人计划</div>
+        <h1>校园计划工具</h1>
+        <p>角色库定语气，模板与问答出稿子，合规留痕管风险，分享链接直接发给同学。</p>
+      </div>
+      <div class="campus-tabs" id="campus-tabs">
+        <button data-ctab="roles">角色库</button>
+        <button data-ctab="templates">模板播报</button>
+        <button data-ctab="qa">问答脚本</button>
+        <button data-ctab="audit">合规留痕</button>
+        <button data-ctab="shares">分享管理</button>
+      </div>
+      <div id="campus-body"></div>
+    </section>
+
+    <!-- ============ PAGE: TUTORIALS ============ -->
+    <section class="page hidden" data-page="tutorials">
+      <div class="page-head">
+        <div class="kicker">直播平台接入</div>
+        <h1>教程中心</h1>
+        <p>四平台直播接入教程与全国合规要求。生成完数字人后，按你的使用场景挑对应平台的图文教程。</p>
+      </div>
+      <div id="tutorials-list"></div>
+      <div class="compliance">
+        <strong>⚠ 全国合规红线（2025-09-01 起）</strong>
+        《AI 生成合成内容标识办法》正式施行，所有平台统一执行：
+        <ul>
+          <li>所有 AI 生成的音视频必须<strong>显式标注"AI 生成"或"AI 合成"</strong>，不得隐瞒</li>
+          <li>克隆真人声音/形象必须<strong>取得本人书面授权</strong>，未经授权克隆属违法</li>
+          <li>多数平台<strong>禁纯 AI 无人循环播</strong>，建议保留真人值守或实时互动</li>
+          <li>具体规则以各平台官方最新公告为准</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ PAGE: SETTINGS ============ -->
+    <section class="page hidden" data-page="settings">
+      <div class="page-head">
+        <div class="kicker">设置</div>
+        <h1>平台设置</h1>
+        <p>配置 API 供应商、查看数据目录。DashScope Key 保存在你电脑本机的服务里，不会发往任何第三方服务器。</p>
+      </div>
+
+      <h4 class="section-title" style="margin-top:8px">API 供应商</h4>
+      <p class="muted" style="margin:0">NEXA 不内置任何 Key。点击卡片跳转官网申请，回到这里粘贴即可。当前 V1 完整接入 <strong>阿里云百炼 DashScope</strong>（声音克隆 + 视频驱动），其他供应商为 V2 预留。</p>
+      <div class="provider-grid" id="provider-grid"></div>
+
+      <h4 class="section-title" style="margin-top:26px">模型设置</h4>
+      <p class="muted" style="margin:0 0 12px">模型清单会按你填写的 API Key <strong>实时从账号拉取</strong>（不是固定几个）。可直接从下拉建议里选，也可以手动输入任意模型 ID。默认组合已在本机验证可用。</p>
+      <div class="panel">
+        <div class="panel-pad">
+          <div class="model-grid">
+            <div class="field">
+              <label>视频生成模型</label>
+              <input id="model-video" list="dl-video" placeholder="例如 wan2.2-s2v" autocomplete="off">
+              <datalist id="dl-video"></datalist>
+              <div class="hint">照片 + 音频驱动口播视频；带 S2V 的数字人模型才支持音频对口型</div>
+            </div>
+            <div class="field">
+              <label>视频分辨率</label>
+              <select id="model-resolution">
+                <option value="720P">720P（更清晰，推荐）</option>
+                <option value="480P">480P（更快，较糊）</option>
+              </select>
+              <div class="hint">分辨率越高人物面部越清晰，渲染越慢</div>
+            </div>
+            <div class="field">
+              <label>语音合成模型</label>
+              <input id="model-tts" list="dl-tts" placeholder="例如 cosyvoice-v3-flash" autocomplete="off">
+              <datalist id="dl-tts"></datalist>
+              <div class="hint">列出你账号下全部语音模型；标「已适配」的 CosyVoice 系列可直接用，其余（Sambert / MiniMax 等）接口不同，选中可能需另行适配</div>
+            </div>
+            <div class="field">
+              <label>默认音色</label>
+              <input id="model-voice" list="dl-voice" placeholder="例如 longanyang" autocomplete="off">
+              <datalist id="dl-voice"></datalist>
+              <div class="hint">未复刻音色时使用的默认音色；L2 上传声音样本后会复刻成你自己的音色（可从下拉选或手动输入音色 ID）</div>
+            </div>
+          </div>
+          <div class="model-source" id="model-source" style="font-size:12px;color:var(--ink-3);margin:2px 0 10px">正在从你的账号获取可用模型…</div>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap">
+            <button class="btn primary" onclick="saveModels()">保存模型设置</button>
+            <button class="btn" onclick="loadModels(true)">
+              <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              刷新模型列表
+            </button>
+            <button class="btn" onclick="previewVoice()">
+              <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>
+              试听当前音色
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel data-dir-panel">
+        <div class="panel-pad">
+          <h4 class="section-title">数据存储</h4>
+          <p class="muted" style="margin:0">数字人配置、口播稿、生成记录保存在本机服务的数据目录里（workspace.json），刷新或重启都不会丢失。</p>
+          <div class="data-dir-path">
+            <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;color:var(--ink-3)"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            .nexa\data\workspace.json
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn" onclick="exportWorkspace()">
+              <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              导出数据
+            </button>
+            <button class="btn" onclick="clearWorkspace()">
+              <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+              清空数据
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-pad">
+          <h4 class="section-title">隐私说明</h4>
+          <ul style="margin:0;padding-left:18px;font-size:12px;color:var(--ink-2);line-height:1.7">
+            <li>DashScope API Key 保存在本机服务（credentials.json），不会发往任何第三方服务器</li>
+            <li>照片、视频、声音样本仅用于调用 DashScope API 生成，处理后不保留在云端</li>
+            <li>口播稿、数字人配置、生成记录保存在本机数据目录</li>
+            <li>删除数据目录会丢失所有数字人配置，请通过「导出数据」备份</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- modal -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <h3 id="modal-title">确认</h3>
+    <p id="modal-desc">确认操作吗？</p>
+    <div class="field hidden" id="modal-field">
+      <label id="modal-label">名称</label>
+      <input id="modal-input" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn primary" id="modal-confirm" onclick="confirmModal()">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- toast -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+/* ============================================================
+   NEXA Web 原型 — 单文件版本
+   ============================================================ */
+(function(){
+'use strict';
+
+const STORAGE_KEY = 'nexa-workspace-v1';
+const PROVIDER_KEY_PREFIX = 'nexa-provider-key-';
+
+/* ---------- state ---------- */
+const state = {
+  route: 'humans',
+  level: 'L1',
+  mode: 'half', // half=半身口播, full=全身
+  wizard: 1,
+  humans: [],
+  current: null,
+  uploads: {}, // 当前向导上传状态
+  deployments: [], // 部署记录
+  modalAction: null,
+  hasKey: false, // DashScope Key 是否已在本机服务配置
+  models: { videoModel:'wan2.2-s2v', ttsModel:'cosyvoice-v3-flash', voice:'longanyang', resolution:'720P' },
+  polling: {}, // taskId -> true，避免重复轮询
+  cancelTasks: {}, // taskId -> true，用户点了「取消本次生成」
+  scriptHumanId: null, // 当前口播稿草稿归属的数字人 id
+  // 校园计划工具面板状态（不落盘，刷新后从接口重新拉取）
+  campus: { tab:'roles', roles:[], templates:[], faqs:[], shares:[], audit:[], error:'',
+    tplId:'', tplValues:{}, qaRole:'', qaIntro:'', qaOutro:'', qaPicked:[],
+    previewScript:'', previewLabel:'', targetHuman:'', sharePreset:'', idemKey:'', checkResult:null },
+};
+
+/* ---------- 数据持久化（本机服务 .nexa/data/workspace.json） ---------- */
+async function loadWorkspace(){
+  try{
+    const res = await fetch('/api/workspace');
+    if(res.ok){
+      const data = await res.json();
+      state.humans = data.humans || [];
+      state.deployments = data.deployments || [];
+      return;
+    }
+  }catch(e){ console.error('loadWorkspace server failed', e); }
+  // 后端不可用时退回浏览器缓存
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){ const data = JSON.parse(raw); state.humans = data.humans||[]; state.deployments = data.deployments||[]; }
+  }catch(e){ state.humans = []; }
+}
+let saveTimer = null;
+function saveWorkspace(opts){
+  const o = opts || {};
+  const payload = { humans: state.humans, deployments: state.deployments };
+  if(o.deletedIds) payload.deletedIds = o.deletedIds;
+  if(o.replaceAll) payload.replaceAll = true;
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); }catch(e){}
+  const reconcile = !!(o.immediate || o.deletedIds);
+  const send = ()=> fetch('/api/workspace', {
+    method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload), keepalive: true
+  }).then(r=>r.ok?r.json():null).then(d=>{ if(reconcile && d && Array.isArray(d.ids)){
+    // 以服务端返回的权威 id 列表纠偏本地状态，避免已删除项残留/复活
+    const idset = new Set(d.ids);
+    state.humans = state.humans.filter(h=>idset.has(h.id));
+  }}).catch(()=>{});
+  clearTimeout(saveTimer);
+  if(o.immediate){ saveTimer=null; return send(); }   // 删除/清空等破坏性操作立即提交
+  saveTimer = setTimeout(send, 120);
+}
+
+/* ---------- 服务状态 ---------- */
+// 侧栏「平台服务正常」以前是写死的：服务挂了、Key 没配也照显示绿色，属于假信号。
+async function pollHealth(){
+  const box = document.getElementById('svc-status');
+  const txt = document.getElementById('svc-status-text');
+  if(!box || !txt) return;
+  try{
+    const r = await fetch('/api/health', { cache:'no-store' });
+    if(!r.ok) throw new Error('health ' + r.status);
+    const d = await r.json();
+    state.hasKey = !!d.hasKey;
+    box.classList.remove('down','checking'); box.classList.add('up');
+    txt.textContent = d.dataWarnings
+      ? `服务正常 · ${d.dataWarnings} 条数据告警`
+      : '平台服务正常';
+  }catch(e){
+    box.classList.remove('up','checking'); box.classList.add('down');
+    txt.textContent = '服务未连接，请确认本地服务在运行';
+  }
+}
+
+/* ---------- 供应商 key ---------- */
+// DashScope 的 Key 存在本机服务（.nexa/credentials.json）；其它供应商暂存浏览器
+async function refreshKeyState(){
+  try{
+    const d = await (await fetch('/api/config')).json();
+    state.hasKey = !!d.hasKey;
+    state.models = {
+      videoModel: d.videoModel || 'wan2.2-s2v',
+      ttsModel: d.ttsModel || 'cosyvoice-v3-flash',
+      voice: d.voice || 'longanyang',
+      resolution: d.resolution || '720P',
+    };
+  }catch(e){
+    try{ const h = await (await fetch('/api/health')).json(); state.hasKey = !!h.hasKey; }
+    catch(e2){ state.hasKey = false; }
+  }
+}
+function providerHasKey(id){
+  if(id==='dashscope') return state.hasKey;
+  return !!localStorage.getItem(PROVIDER_KEY_PREFIX + id);
+}
+function getProviderKey(id){
+  if(id==='dashscope') return '';
+  return localStorage.getItem(PROVIDER_KEY_PREFIX + id) || '';
+}
+function setProviderKey(id, key){
+  if(id==='dashscope') return;
+  if(key){ localStorage.setItem(PROVIDER_KEY_PREFIX + id, key); }
+  else { localStorage.removeItem(PROVIDER_KEY_PREFIX + id); }
+}
+async function saveDashKey(key){
+  const r = await fetch('/api/config', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ apiKey: key }) });
+  const d = await r.json();
+  state.hasKey = !!d.hasKey;
+  return !!d.hasKey;
+}
+
+/* ---------- 供应商数据 ---------- */
+const providers = [
+  {
+    id:'dashscope', name:'阿里云百炼 DashScope', sub:'阿里', isDefault:true,
+    desc:'NEXA 默认供应商。CosyVoice 声音克隆 + 万相 2.2 照片/视频驱动，一站式跑通 L1 与 L2。',
+    free:'新用户赠送额度，按量计费 ¥0.072/秒',
+    applyUrl:'https://bailian.console.aliyun.com/',
+    guide:[
+      '点击下方「申请 Key」跳转到阿里云百炼控制台',
+      '登录阿里云账号（未注册先注册，要实名）',
+      '在控制台首页 → API-KEY 管理 → 创建 API Key',
+      '复制 sk- 开头的字符串（只显示一次，妥善保存）',
+      '回到这里粘贴到输入框，点「保存」',
+    ],
+  },
+  {
+    id:'volc', name:'火山方舟 / 豆包', sub:'火山',
+    desc:'字节系大模型与语音合成，FlowAct-R1 视频驱动（V2 接入）。',
+    free:'企业认证后赠送体验金',
+    applyUrl:'https://console.volcengine.com/ark',
+    guide:[
+      '注册火山引擎账号（需企业实名）',
+      '进入方舟控制台 → API Key 管理',
+      '创建 API Key 并复制',
+    ],
+  },
+  {
+    id:'deepseek', name:'DeepSeek', sub:'DeepSeek',
+    desc:'高性价比中文大模型（V2 用于口播稿辅助生成）。',
+    free:'无免费额度，按量计费',
+    applyUrl:'https://platform.deepseek.com/',
+    guide:[
+      '访问 platform.deepseek.com 注册账号',
+      '充值 10 元起（按 token 计费）',
+      '左侧菜单「API Keys」→ 创建',
+      '复制 sk- 开头的字符串',
+    ],
+  },
+  {
+    id:'qwen', name:'通义千问', sub:'通义',
+    desc:'阿里通义千问系列（V2 用于口播稿辅助生成）。',
+    free:'新用户赠送额度',
+    applyUrl:'https://dashscope.aliyun.com/',
+    guide:[
+      '访问 dashscope.aliyun.com 注册',
+      '开通百炼服务',
+      'API-KEY 管理 → 创建',
+    ],
+  },
+  {
+    id:'xfyun', name:'讯飞开放平台', sub:'讯飞',
+    desc:'中文 TTS 与语音识别（V2 接入）。',
+    free:'每日 500 次免费',
+    applyUrl:'https://console.xfyun.cn/',
+    guide:[
+      '访问 xfyun.cn 注册',
+      '控制台创建应用',
+      '获取 APPID 与 APIKey',
+    ],
+  },
+  {
+    id:'minimax', name:'MiniMax', sub:'MiniMax',
+    desc:'海螺大模型与 T2A 语音（V2 接入）。',
+    free:'新用户赠送额度',
+    applyUrl:'https://www.minimaxi.com/',
+    guide:[
+      '访问 minimaxi.com 注册',
+      '控制台创建 API Key',
+      '复制并粘贴',
+    ],
+  },
+];
+
+/* ---------- 教程数据 ---------- */
+const tutorials = [
+  {
+    name:'抖音直播', tag:'最热', tagClass:'accent',
+    intro:'通过抖音直播伴侣把数字人视频推流到抖音直播间，适合带货、品牌宣传。',
+    steps:[
+      '下载并安装抖音直播伴侣（douyin.com/falcon/webcast_openpc）',
+      '登录抖音账号，进入直播伴侣主界面',
+      '选择"窗口采集"或"摄像头采集"，把 NEXA 导出的 MP4 循环播放作为视频源',
+      '设置麦克风：如需实时互动，可关闭麦克风只用视频音轨',
+      '填写直播标题与封面，选择"游戏"或"聊天"分类',
+      '点击"开始直播"，进入抖音直播间验证画面',
+      '全程需保留"AI 生成"字幕或口播提示，遵守平台 AI 内容规则',
+    ],
+    warn:'常见坑：纯 AI 无人循环播可能被平台判定为低质，建议保留真人值守或实时互动。'
+  },
+  {
+    name:'微信视频号直播', tag:'微信', tagClass:'green',
+    intro:'通过微信视频号开播助手推流数字人视频，适合私域运营。',
+    steps:[
+      '下载微信视频号开播助手',
+      '用微信扫码登录',
+      '选择"窗口捕获"采集 NEXA 播放窗口',
+      '填写直播标题、选择分类',
+      '开播前 30 分钟准备，避免冷启动',
+      '全程标注 AI 生成内容',
+    ],
+    warn:'微信对 AI 内容审核较严，建议提前报备。'
+  },
+  {
+    name:'B 站直播', tag:'B 站', tagClass:'blue',
+    intro:'通过 B 站直播姬推流数字人，适合二次元/知识类内容。',
+    steps:[
+      '下载 B 站直播姬（link.bilibili.com）',
+      '扫码登录 B 站账号（需实名认证）',
+      '选择"窗口采集"，把 NEXA 导出的 MP4 循环播放',
+      '设置码率 4000kbps 以上，分辨率 1080p',
+      '填写直播分区（推荐"虚拟主播"）',
+      '开播并验证画面流畅度',
+    ],
+  },
+  {
+    name:'小红书直播', tag:'小红书', tagClass:'red',
+    intro:'小红书直播暂未开放第三方推流，需通过官方工具开播。',
+    steps:[
+      '小红书创作者中心申请直播权限',
+      '使用小红书官方开播工具或手机端开播',
+      '目前不支持 OBS 推流，数字人视频可通过录播形式投放',
+      '关注官方规则更新',
+    ],
+    warn:'小红书直播规则变动较快，开播前请查看最新公告。'
+  },
+];
+
+/* ============================================================
+   路由
+   ============================================================ */
+function goto(route){
+  // 离开详情页前把口播稿草稿落库，否则刚敲的字会随切页丢失
+  if(state.route==='detail' && route!=='detail') flushScriptDraft();
+  state.route = route;
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden', p.dataset.page!==route));
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active', b.dataset.route===route));
+  const labels = {
+    humans:'我的数字人', create:'创建数字人', manage:'管理数字人',
+    tutorials:'教程中心', settings:'设置', detail:'数字人详情', campus:'校园计划'
+  };
+  document.getElementById('crumb').textContent = labels[route] || '';
+  if(route==='humans') renderHumans();
+  if(route==='manage') renderManage();
+  if(route==='detail') renderDetail();
+  if(route==='settings'){ renderProviders(); renderModelSettings(); }
+  if(route==='tutorials') renderTutorials();
+  if(route==='campus') renderCampus();
+  if(route==='create') resetWizard();
+  window.scrollTo(0,0);
+}
+
+document.getElementById('nav').addEventListener('click', (e)=>{
+  const b = e.target.closest('button[data-route]');
+  if(b) goto(b.dataset.route);
+});
+
+/* ---------- 全局搜索 ---------- */
+document.getElementById('global-search').addEventListener('keydown', (e)=>{
+  if(e.key==='Enter'){
+    const q = e.target.value.trim().toLowerCase();
+    if(!q) return;
+    const found = state.humans.find(h=>h.name.toLowerCase().includes(q));
+    if(found){ state.current = found.id; goto('detail'); toast(`已跳转到「${found.name}」`,'success'); }
+    else { toast(`未找到「${q}」相关数字人`,'error'); }
+  }
+});
+document.addEventListener('keydown', (e)=>{
+  if((e.metaKey||e.ctrlKey) && e.key==='k'){ e.preventDefault(); document.getElementById('global-search').focus(); }
+});
+
+/* ============================================================
+   我的数字人
+   ============================================================ */
+function renderHumans(){
+  const el = document.getElementById('humans-content');
+  if(!state.humans.length){
+    el.innerHTML = `
+      <div class="panel">
+        <div class="empty">
+          <div class="glyph">
+            <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+          </div>
+          <h3>还没有数字人</h3>
+          <p>用一张照片或一段视频，几分钟做出你的第一个 AI 数字人。</p>
+          <button class="btn primary" onclick="goto('create')">开始创建</button>
+        </div>
+      </div>`;
+    return;
+  }
+  el.innerHTML = `<div class="grid">${state.humans.map(h=>{
+    const badge = statusBadge(h.status);
+    return `
+      <div class="human-card" onclick="state.current='${h.id}';goto('detail')">
+        <div class="human-visual">
+          ${h.photo ? `<img src="/api/media/${encodeURIComponent(h.photo)}" alt="${escapeAttr(h.name)}" onerror="this.style.display='none'">` : `<span class="human-visual-letter">${escapeHtml(h.name.slice(0,2))}</span>`}
+        </div>
+        <div class="human-meta">
+          <div class="human-name">${escapeHtml(h.name)}</div>
+          <div class="human-sub">${badge}<span>${h.level}</span></div>
+        </div>
+      </div>`;
+  }).join('')}</div>`;
+}
+
+function statusBadge(status){
+  if(status==='ready') return '<span class="badge green"><span class="dot-inline"></span>就绪</span>';
+  if(status==='generating') return '<span class="badge amber"><span class="dot-inline"></span>生成中</span>';
+  if(status==='published') return '<span class="badge blue"><span class="dot-inline"></span>已发布</span>';
+  return '<span class="badge"><span class="dot-inline"></span>草稿</span>';
+}
+
+/* ============================================================
+   创建向导
+   ============================================================ */
+function resetWizard(){
+  state.wizard = 1;
+  state.uploads = {};
+  document.getElementById('human-name').value = '';
+  document.querySelectorAll('[data-wizard]').forEach(p=>p.classList.add('hidden'));
+  document.querySelector('[data-wizard="1"]').classList.remove('hidden');
+  document.querySelectorAll('#wizard-steps .step').forEach(s=>{
+    s.classList.toggle('active', +s.dataset.step===1);
+    s.classList.toggle('done', false);
+  });
+  document.querySelectorAll('.level-card[data-level]').forEach(c=>{
+    c.classList.toggle('selected', c.dataset.level==='L1');
+  });
+  document.querySelectorAll('.level-card[data-mode]').forEach(c=>{
+    c.classList.toggle('selected', c.dataset.mode==='half');
+  });
+  state.level = 'L1';
+  state.mode = 'half';
+}
+
+document.querySelectorAll('.level-card[data-level]').forEach(c=>{
+  c.addEventListener('click', ()=>{
+    document.querySelectorAll('.level-card[data-level]').forEach(x=>x.classList.remove('selected'));
+    c.classList.add('selected');
+    state.level = c.dataset.level;
+  });
+});
+document.querySelectorAll('.level-card[data-mode]').forEach(c=>{
+  c.addEventListener('click', ()=>{
+    document.querySelectorAll('.level-card[data-mode]').forEach(x=>x.classList.remove('selected'));
+    c.classList.add('selected');
+    state.mode = c.dataset.mode;
+  });
+});
+
+async function wizardNext(from){
+  if(from===1){
+    const name = document.getElementById('human-name').value.trim();
+    if(!name){ toast('请填写数字人名称','error'); document.getElementById('human-name').focus(); return; }
+    state.wizard = 2;
+    document.querySelector('[data-wizard="1"]').classList.add('hidden');
+    document.querySelector('[data-wizard="2"]').classList.remove('hidden');
+    updateStepIndicator(2);
+    renderUploads();
+  } else if(from===2){
+    // 检查必填上传
+    const base = state.mode==='full' ? ['fullphoto'] : ['avatar'];
+    const required = state.level==='L2' ? [...base,'voice'] : base;
+    const missing = required.filter(k=>!state.uploads[k]);
+    if(missing.length){
+      toast('请上传所有必需素材：' + missing.map(k=>({avatar:'照片',fullphoto:'全身照',voice:'声音样本'}[k])).join('、'), 'error');
+      return;
+    }
+    const btn = document.getElementById('btn-complete');
+    if(btn){ btn.disabled = true; btn.textContent = '创建中…'; }
+    // 创建
+    const name = document.getElementById('human-name').value.trim();
+    const humanId = 'h-' + Date.now();
+    // 把照片上传到本机服务，生成时直接使用
+    let photoName = null, fullPhotoName = null;
+    const srcKey = state.mode==='full' ? 'fullphoto' : 'avatar';
+    const srcFile = state.uploads[srcKey] && state.uploads[srcKey].file;
+    if(srcFile){
+      try{
+        if(btn) btn.textContent = '正在上传照片…';
+        const dataUrl = await fileToDataUrl(srcFile);
+        const r = await fetch('/api/photo', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ dataUrl }) });
+        const d = await r.json();
+        if(!r.ok || !d.name) throw new Error(d.error || '照片上传失败');
+        if(state.mode==='full') fullPhotoName = d.name; else photoName = d.name;
+      }catch(e){
+        // 以前这里 console.error 后继续创建，结果建出一个没有照片、生成必失败的空数字人
+        if(btn){ btn.disabled = false; btn.textContent = '完成创建'; }
+        toast('照片上传失败：' + (e.message || '未知错误') + '，请重新选择照片', 'error');
+        return;
+      }
+    } else {
+      if(btn){ btn.disabled = false; btn.textContent = '完成创建'; }
+      toast('请先选择照片', 'error');
+      return;
+    }
+    const h = {
+      id: humanId,
+      name,
+      level: state.level,
+      mode: state.mode,
+      status: 'ready',
+      // 存文件名而不是布尔值：详情页、缩略图、生成接口都按文件名取素材
+      avatar: state.mode==='full' ? null : photoName,
+      voice: !!state.uploads.voice,
+      photo: photoName || fullPhotoName,   // 供缩略图 / 兜底
+      fullPhoto: fullPhotoName || null,
+      script: '',
+      createdAt: Date.now(),
+    };
+    // 声音复刻（L2 且上传了声音样本）
+    const voiceFile = state.uploads.voice && state.uploads.voice.file;
+    if(voiceFile){
+      try{
+        if(btn) btn.textContent = '正在复刻你的音色…';
+        toast('正在复刻你的声音，约 5-15 秒…','info');
+        const vDataUrl = await fileToDataUrl(voiceFile);
+        const vr = await fetch('/api/voice/clone', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ humanId, dataUrl: vDataUrl }) });
+        const vd = await vr.json();
+        if(vr.ok && vd.voiceId){ h.voiceId = vd.voiceId; h.voiceStatus = vd.status; }
+        else { toast('声音复刻失败：' + (vd.error || '未知错误') + '，将使用默认音色','error'); }
+      }catch(e){ console.error('voice clone failed', e); toast('声音复刻失败，将使用默认音色','error'); }
+    }
+    state.humans.unshift(h);
+    state.current = h.id;
+    saveWorkspace();
+    state.wizard = 3;
+    document.querySelector('[data-wizard="2"]').classList.add('hidden');
+    document.querySelector('[data-wizard="3"]').classList.remove('hidden');
+    updateStepIndicator(3);
+    setTimeout(()=>{ if(btn){ btn.disabled = false; btn.textContent = '完成创建'; } }, 100);
+    toast(`「${name}」已创建${h.voiceId?' · 音色已复刻':''}`,'success');
+  }
+}
+
+function wizardPrev(from){
+  state.wizard = 1;
+  document.querySelector('[data-wizard="2"]').classList.add('hidden');
+  document.querySelector('[data-wizard="1"]').classList.remove('hidden');
+  updateStepIndicator(1);
+}
+
+function updateStepIndicator(active){
+  document.querySelectorAll('#wizard-steps .step').forEach(s=>{
+    const n = +s.dataset.step;
+    s.classList.toggle('active', n===active);
+    s.classList.toggle('done', n < active);
+  });
+}
+
+function renderUploads(){
+  const area = document.getElementById('upload-area');
+  const photoItem = state.mode==='full'
+    ? {key:'fullphoto', label:'全身照', hint:'全身站姿、正面、光线均匀', accept:'image/*'}
+    : {key:'avatar', label:'照片', hint:'半身/胸像清晰正面照', accept:'image/*'};
+  const items = state.level==='L2'
+    ? [
+        photoItem,
+        {key:'voice', label:'声音样本', hint:'10-30 秒清晰录音，会复刻成你的专属音色', accept:'audio/*'},
+      ]
+    : [ photoItem ];
+  area.innerHTML = `<div class="upload-grid">${items.map(it=>`
+    <div class="upload-card" id="upload-${it.key}" data-key="${it.key}" role="button" tabindex="0"
+         onclick="document.getElementById('file-${it.key}').click()"
+         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('file-${it.key}').click();}">
+      <svg class="upload-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+      <h4>${it.label}</h4>
+      <div class="hint">${it.hint}</div>
+      <div class="filename" id="filename-${it.key}"></div>
+      <div class="hint" style="margin-top:8px;color:var(--accent)">点击选择，或把文件拖到这里</div>
+      <input type="file" accept="${it.accept}" id="file-${it.key}" />
+    </div>
+  `).join('')}</div>`;
+
+  items.forEach(it=>{
+    const input = document.getElementById('file-'+it.key);
+    const card = document.getElementById('upload-'+it.key);
+    const takeFile = (file)=>{
+      if(!file) return;
+      const okType = !it.accept || it.accept === '*' ||
+        it.accept.split(',').some(a=>{
+          const t = a.trim();
+          return t.endsWith('/*') ? file.type.startsWith(t.slice(0,-1)) : t === file.type;
+        });
+      if(!okType){ toast(`${it.label} 只接受 ${it.accept.replace(/\*\//g,'')} 文件，当前是 ${file.type || '未知类型'}`,'error'); return; }
+      state.uploads[it.key] = { file, name:file.name, size:file.size };
+      card.classList.add('done');
+      document.getElementById('filename-'+it.key).textContent = `✓ ${file.name}`;
+      toast(`${it.label}已选择：${file.name}`,'success');
+    };
+    input.addEventListener('change', (e)=> takeFile(e.target.files[0]));
+    card.addEventListener('dragover', (e)=>{ e.preventDefault(); card.style.borderColor='var(--accent)'; });
+    card.addEventListener('dragleave', ()=>{ card.style.borderColor=''; });
+    card.addEventListener('drop', (e)=>{
+      e.preventDefault(); card.style.borderColor='';
+      takeFile(e.dataTransfer.files && e.dataTransfer.files[0]);
+    });
+  });
+}
+
+/* ============================================================
+   管理数字人
+   ============================================================ */
+function renderManage(){
+  const el = document.getElementById('manage-table');
+  if(!state.humans.length){
+    el.innerHTML = `
+      <div class="empty">
+        <div class="glyph">📭</div>
+        <h3>暂无数字人</h3>
+        <p>在「创建数字人」中新建后，这里会显示完整列表。</p>
+        <button class="btn primary" onclick="goto('create')">去创建</button>
+      </div>`;
+    return;
+  }
+  el.innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>数字人</th><th>精细度</th><th>状态</th><th>创建时间</th><th style="text-align:right">操作</th></tr>
+        </thead>
+        <tbody>
+          ${state.humans.map(h=>`
+            <tr>
+              <td><div class="cell-human">${h.photo?`<img class="mini-avatar" src="/api/media/${encodeURIComponent(h.photo)}" alt="" onerror="this.style.display='none'">`:`<span class="mini-initial">${escapeHtml(h.name.slice(0,2))}</span>`}<strong>${escapeHtml(h.name)}</strong></div></td>
+              <td><span class="badge">${h.level}</span></td>
+              <td>${statusBadge(h.status)}</td>
+              <td class="muted">${formatDate(h.createdAt)}</td>
+              <td>
+                <div class="row-actions">
+                  <button class="btn sm" onclick="renameHuman('${h.id}')">重命名</button>
+                  <button class="btn sm" onclick="state.current='${h.id}';goto('detail')">详情</button>
+                  <button class="btn sm danger" onclick="openDeleteModal('${h.id}')">删除</button>
+                </div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+/* ============================================================
+   数字人详情
+   ============================================================ */
+function renderDetail(){
+  const h = state.humans.find(x=>x.id===state.current);
+  if(!h){ goto('humans'); return; }
+  // 换人之前先把上一个人的口播稿草稿落库，否则防抖计时器会把新内容写进旧数字人
+  if(state.scriptHumanId && state.scriptHumanId !== h.id) flushScriptDraft();
+  state.scriptHumanId = h.id;  const avEl = document.getElementById('detail-avatar');
+  if(h.photo){
+    avEl.textContent = '';
+    avEl.style.backgroundImage = `url('/api/media/${encodeURIComponent(h.photo)}')`;
+  } else {
+    avEl.textContent = h.name.slice(0,2);
+    avEl.style.backgroundImage = '';
+  }
+  document.getElementById('detail-name').textContent = h.name;
+  document.getElementById('detail-level').textContent = h.level;
+
+  const statusEl = document.getElementById('detail-status');
+  if(h.status==='ready'){ statusEl.className='badge green'; statusEl.innerHTML='<span class="dot-inline"></span>就绪'; }
+  else if(h.status==='generating'){ statusEl.className='badge amber'; statusEl.innerHTML='<span class="dot-inline"></span>生成中'; }
+  else if(h.status==='published'){ statusEl.className='badge blue'; statusEl.innerHTML='<span class="dot-inline"></span>已发布'; }
+  else { statusEl.className='badge'; statusEl.innerHTML='<span class="dot-inline"></span>草稿'; }
+
+  const photoLabel = h.mode==='full' ? '全身照' : '照片';
+  const photoVal = h.mode==='full' ? (h.fullPhoto || h.photo) : (h.avatar || h.photo);
+  const assets = h.level==='L2'
+    ? [[photoLabel, photoVal],['声音样本',h.voice]]
+    : [[photoLabel, photoVal]];
+  let assetsHtml = assets.map(([label,val])=>`
+    <li><span class="${val?'ok':'no'}">${val?'✓':'○'}</span>${label}：${val?'已上传':'未上传'}</li>
+  `).join('');
+  if(h.level==='L2'){
+    assetsHtml += `<li><span class="${h.voiceId?'ok':'no'}">${h.voiceId?'✓':'○'}</span>音色：${h.voiceId?'已复刻我的音色':'使用默认音色'}</li>`;
+  }
+  document.getElementById('detail-assets').innerHTML = assetsHtml;
+
+  document.getElementById('script').value = h.script || '';
+  document.getElementById('script-count').textContent = (h.script||'').length;
+
+  // 部署列表
+  const hDeps = state.deployments.filter(d=>d.humanId===h.id);
+  document.getElementById('deploy-list').innerHTML = hDeps.length
+    ? `<div class="section-title">已生成部署物</div>` + hDeps.map(d=>`
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface-2);border-radius:var(--r-control);margin-bottom:8px;font-size:12px">
+          <span class="badge">${d.kind==='mp4'?'MP4':d.kind==='html'?'HTML':'iframe'}</span>
+          <span class="muted" style="flex:1;font-family:var(--mono);font-size:11px">${escapeHtml(d.path)}</span>
+          <span class="muted">${formatTime(d.createdAt)}</span>
+        </div>`).join('')
+    : '';
+
+  // 模式 / 音色标签
+  const md = document.getElementById('detail-mode');
+  if(md) md.textContent = h.mode==='full' ? '全身模式' : '半身模式';
+  const mv = document.getElementById('detail-voice');
+  if(mv){ mv.textContent = h.voiceId ? '我的音色' : '默认音色'; mv.className = 'badge' + (h.voiceId?' green':''); }
+
+  // 当前模型标签（已复刻音色时展示“我的音色”）
+  const mt = document.getElementById('detail-model-tag');
+  if(mt) mt.textContent = `${state.models.videoModel} · ${state.models.resolution} · ${h.voiceId ? '我的音色' : state.models.voice}`;
+
+  // 生成历史
+  renderHistory(h);
+
+  // 生成进行中：恢复进度 UI 并重新挂上轮询；结束后按钮复位
+  const progress = document.getElementById('gen-progress');
+  const btn = document.getElementById('btn-generate');
+  const notice = document.getElementById('gen-notice');
+  if(h.status==='generating'){
+    if(notice) notice.hidden = true;
+    progress.classList.add('show');
+    btn.disabled = true; btn.innerHTML = '生成中…';
+    if(h.taskId) startTaskWatch(h, h.taskId);
+  } else {
+    progress.classList.remove('show');
+    btn.disabled = false;
+    btn.innerHTML = GEN_BTN_HTML(h.lastVideo ? '重新生成' : '生成视频');
+    // 失败/中断/取消的持久提示：以前只弹一个 toast 就消失，用户以为还在排队
+    if(notice){
+      if(h.genError){
+        notice.hidden = false;
+        notice.className = 'gen-notice' + (h.genCancelled ? ' info' : '');
+        // 中断类文案自己已经带了后续建议，这里不再重复追加
+        const tip = (h.genCancelled || h.genError.includes('生成历史'))
+          ? '' : ' 可以直接重新生成，或到「生成历史」里查看是否已出片。';
+        notice.innerHTML = escapeHtml(h.genError) + tip;
+      } else { notice.hidden = true; }
+    }
+  }
+
+  // 已有生成结果则显示，否则收起结果区
+  if(h.lastVideo){ showGeneratedResult(h); }
+  else { document.getElementById('gen-result').classList.remove('show'); }
+}
+
+const GEN_ICON = '<svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 9-14 9V3z"/></svg>';
+function GEN_BTN_HTML(label){ return GEN_ICON + ' ' + label; }
+
+function renderHistory(h){
+  const el = document.getElementById('video-history');
+  if(!el) return;
+  let list = Array.isArray(h.videos) ? h.videos.slice() : [];
+  if(!list.length && h.lastVideo){
+    list = [{ path: h.lastVideo, createdAt: h.updatedAt || h.createdAt || Date.now(), script: h.script || '', model: 'wan2.2-s2v' }];
+  }
+  if(!list.length){
+    el.innerHTML = `<p class="muted" style="margin:0">还没有生成记录。填写口播稿后点「生成视频」，完成后这里会保留每一次的成品，可回看、可下载。</p>`;
+    return;
+  }
+  el.innerHTML = list.map((v,i)=>`
+    <div class="history-item">
+      <video src="${v.path}" controls playsinline preload="metadata"></video>
+      <div class="history-meta">
+        <div class="history-title">第 ${list.length-i} 次生成 · ${escapeHtml(v.model || 'wan2.2-s2v')}</div>
+        <div class="muted">${formatTime(v.createdAt)}${v.script?(' · '+escapeHtml(v.script.slice(0,26))+(v.script.length>26?'…':'')):''}</div>
+        <div class="history-actions">
+          <a class="btn sm primary" href="${v.path}" download>下载 MP4</a>
+          <a class="btn sm" href="${v.path}" target="_blank" rel="noopener">新窗口打开</a>
+          <button class="btn sm" type="button" data-share-path="${escapeAttr(v.path)}" onclick="campusShareVideo(${i}, this.dataset.sharePath)">分享</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+/* 统一任务轮询：生成页与“刷新后恢复”共用。
+   旧实现有三个会把界面锁死的洞：
+   1) fetch 抛错只 continue，任务 404 也 continue，一直空转到 30 分钟才停；
+   2) 循环结束（超时）不复位 h.status，生成按钮永久灰掉，只能清缓存；
+   3) 没有取消入口，用户没法放弃一次卡住的任务。 */
+async function startTaskWatch(h, taskId){
+  if(!taskId || state.polling[taskId]) return;
+  state.polling[taskId] = true;
+  const isCurrentView = () => state.route==='detail' && state.current===h.id;
+  const maxPolls = 360, interval = 5000; // 5s × 360 = 30 分钟
+  let misses = 0, reason = 'timeout', note = '';
+  try{
+    for(let i=0;i<maxPolls;i++){
+      await new Promise(r=>setTimeout(r, interval));
+      if(state.cancelTasks[taskId]){ reason = 'cancel'; break; }
+
+      let t = null;
+      try{
+        const r = await fetch('/api/tasks/'+taskId, { cache:'no-store' });
+        if(r.ok){ t = await r.json(); misses = 0; }
+        else if(r.status===404){
+          reason = 'lost';
+          note = '生成任务在服务端已不存在（本地服务可能重启过或任务已被清理）。';
+          break;
+        } else misses++;
+      }catch(e){ misses++; }
+
+      if(misses >= 3){
+        reason = 'offline';
+        note = '连续 3 次连不上本地服务，生成进度可能已中断。';
+        break;
+      }
+      if(!t || !t.status) continue;
+
+      if(t.status==='succeeded'){ reason = 'succeeded'; break; }
+      if(t.status==='failed' || t.status==='timeout'){
+        reason = 'failed';
+        note = t.error || '云端生成失败';
+        break;
+      }
+
+      // 渲染中：刷新进度
+      if(isCurrentView()){
+        const bar = document.getElementById('gen-bar');
+        const steps = document.getElementById('gen-steps');
+        const progress = document.getElementById('gen-progress');
+        const btn = document.getElementById('btn-generate');
+        if(progress) progress.classList.add('show');
+        if(btn){ btn.disabled = true; btn.innerHTML = '生成中…'; }
+        if(steps && steps.children.length < 4){
+          steps.innerHTML = `<div class="gstep done">① 语音合成（CosyVoice）</div><div class="gstep done">② 提交视频生成任务</div><div class="gstep active">③ 云端渲染</div><div class="gstep">④ 下载 MP4</div>`;
+        }
+        if(bar){
+          const p = typeof t.progress==='number' ? t.progress : Math.min(90, 40 + i*0.3);
+          bar.style.width = Math.max(15, Math.min(95, p)) + '%';
+        }
+        if(steps && steps.children[2]) steps.children[2].innerHTML = `③ 云端渲染中…（已等待 ${((i+1)*interval/1000)|0}s）`;
+      }
+    }
+  } finally {
+    await settleTask(h, taskId, reason, note);
+  }
+}
+
+/* 轮询收尾：无论成功、失败、超时、失联还是用户取消，都必须让按钮回到可用状态 */
+async function settleTask(h, taskId, reason, note){
+  delete state.polling[taskId];
+  delete state.cancelTasks[taskId];
+  await loadWorkspace();
+  const fresh = state.humans.find(x=>x.id===h.id) || null;
+  if(fresh){
+    const wasGenerating = fresh.status==='generating';
+    if(reason !== 'succeeded'){
+      const msg = reason==='failed' ? ('生成失败：' + (note || '未知错误'))
+        : reason==='cancel' ? '已取消本次生成'
+        : reason==='lost' ? '生成任务已中断：服务端已找不到这个任务（本地服务可能重启过）。可以直接重新生成，或到「生成历史」里查看是否已出片。'
+        : reason==='offline' ? '生成进度中断：连不上本地服务。服务恢复后可重新生成，或到「生成历史」里查看是否已出片。'
+        : '生成超时，云端可能仍在渲染';
+      fresh.genError = msg;
+      fresh.genCancelled = (reason==='cancel');
+    } else {
+      delete fresh.genError; delete fresh.genCancelled;
+    }
+    // 服务端若还挂着 generating（例如服务重启后没有续跑），这里兜底复位，避免按钮永久灰掉
+    if(fresh.status==='generating'){ fresh.status = 'ready'; delete fresh.taskId; }
+    if(wasGenerating || reason==='succeeded' || reason==='cancel') saveWorkspace();
+  }
+  const isCurrent = state.route==='detail' && state.current===h.id;
+  if(isCurrent) renderDetail();
+  else { renderHumans(); renderManage(); }
+  if(reason==='succeeded') toast('视频生成完成','success');
+  else if(reason==='failed') toast('生成失败：' + (note || '未知错误'),'error');
+  else if(reason==='cancel') toast('已取消本次生成','info');
+  else if(reason==='timeout') toast('生成超时，可在「生成历史」查看是否已出片','error');
+  else toast('生成中断，可以重新生成','error');
+}
+
+function cancelGeneration(){
+  const h = state.humans.find(x=>x.id===state.current);
+  if(!h || h.status!=='generating') return;
+  if(!confirm('取消本次生成？云端任务可能仍在渲染，取消后可在「生成历史」里查看结果。')) return;
+  if(h.taskId){ state.cancelTasks[h.taskId] = true; toast('正在取消，请稍候…','info'); }
+  else {
+    h.status = 'ready'; delete h.taskId;
+    h.genError = '已取消本次生成'; h.genCancelled = true;
+    saveWorkspace(); renderDetail();
+  }
+}
+
+/* 口播稿以前只在点「生成视频」时才写进 h.script，切页/误触导航/刷新就整篇丢光。
+   改成输入即落库（400ms 防抖 + 失焦/离开页面强制冲刷），并显示「已自动保存」提示。 */
+var scriptSaveTimer = null;
+var scriptSavedFlashTimer = null;
+function flushScriptDraft(){
+  clearTimeout(scriptSaveTimer); scriptSaveTimer = null;
+  const id = state.scriptHumanId;
+  const el = document.getElementById('script');
+  if(!id || !el) return;
+  const h = state.humans.find(x=>x.id===id);
+  if(!h) return;
+  const v = el.value;
+  if((h.script||'') === v) return;
+  h.script = v;
+  saveWorkspace();
+  const tip = document.getElementById('script-saved');
+  if(tip){
+    tip.textContent = '· 草稿已自动保存';
+    clearTimeout(scriptSavedFlashTimer);
+    scriptSavedFlashTimer = setTimeout(()=>{ tip.textContent = ''; }, 2200);
+  }
+}
+document.getElementById('script').addEventListener('input', (e)=>{
+  const v = e.target.value;
+  document.getElementById('script-count').textContent = v.length;
+  document.getElementById('script-count').style.color = v.length > 500 ? 'var(--red)' : '';
+  clearTimeout(scriptSaveTimer);
+  scriptSaveTimer = setTimeout(flushScriptDraft, 400);
+});
+document.getElementById('script').addEventListener('blur', flushScriptDraft);
+window.addEventListener('beforeunload', flushScriptDraft);
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) flushScriptDraft(); });
+
+async function generateVideo(){
+  const h = state.humans.find(x=>x.id===state.current);
+  if(!h) return;
+  const script = document.getElementById('script').value.trim();
+  if(!script){ toast('请先填写口播稿','error'); document.getElementById('script').focus(); return; }
+  if(script.length < 10){ toast('口播稿太短，至少 10 字','error'); return; }
+  if(script.length > 500){ toast('口播稿太长，最多 500 字','error'); return; }
+  const srcReady = h.mode==='full' ? !!h.fullPhoto : !!h.photo;
+  if(!srcReady){ toast('这个数字人缺少照片，请重新创建并上传照片','error'); return; }
+  if(!state.hasKey){
+    toast('未配置 DashScope API Key，请先到设置页填写','error');
+    if(confirm('跳转到设置页配置 DashScope Key？')) goto('settings');
+    return;
+  }
+  if(h.status==='generating'){ toast('正在生成中，请稍候','info'); return; }
+
+  h.script = script;
+  h.status = 'generating';
+  delete h.taskId;
+  delete h.genError; delete h.genCancelled;
+  saveWorkspace();
+  renderDetail();
+
+  const btn = document.getElementById('btn-generate');
+  btn.disabled = true;
+  btn.innerHTML = '提交中…';
+  const progress = document.getElementById('gen-progress');
+  const steps = document.getElementById('gen-steps');
+  const bar = document.getElementById('gen-bar');
+  progress.classList.add('show');
+  bar.style.width = '8%';
+  steps.innerHTML = `
+    <div class="gstep active">① 语音合成（CosyVoice）</div>
+    <div class="gstep">② 提交视频生成任务</div>
+    <div class="gstep">③ 云端渲染（通常几分钟到十几分钟）</div>
+    <div class="gstep">④ 下载 MP4</div>`;
+
+  let taskId;
+  try{
+    const r = await fetch('/api/generate', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        humanId: h.id,
+        photoName: h.mode==='full' ? (h.fullPhoto || h.photo) : h.photo,
+        script,
+        mode: h.mode || 'half',
+        videoModel: state.models.videoModel,
+        ttsModel: state.models.ttsModel,
+        voice: h.voiceId ? undefined : state.models.voice,
+        resolution: state.models.resolution,
+      })
+    });
+    const d = await r.json();
+    if(!r.ok || !d.taskId) throw new Error(d.error || '提交失败');
+    taskId = d.taskId;
+    if(d.videoModel) state.models.videoModel = d.videoModel;
+    if(d.resolution) state.models.resolution = d.resolution;
+    h.taskId = taskId;
+    saveWorkspace();
+    steps.children[0].className = 'gstep done';
+    steps.children[1].className = 'gstep done';
+    steps.children[2].className = 'gstep active';
+    bar.style.width = '35%';
+  }catch(e){
+    h.status='ready'; delete h.taskId;
+    h.genError = '生成失败：' + e.message;
+    if(/未配置|Key/i.test(e.message)) h.genError += ' 请到「设置」里填写 DashScope API Key 后重试。';
+    saveWorkspace(); renderDetail();
+    toast('生成失败：'+e.message,'error');
+    return;
+  }
+
+  // 统一交给 startTaskWatch 轮询（与“刷新后恢复”共用同一套逻辑）
+  startTaskWatch(h, taskId);
+}
+
+/* 试听当前音色 */
+let previewAudio = null;
+async function previewVoice(){
+  const voice = (document.getElementById('model-voice')||{}).value || state.models.voice;
+  if(!state.hasKey){ toast('请先配置 DashScope API Key','error'); return; }
+  toast('正在合成试听音频…','info');
+  try{
+    const r = await fetch('/api/tts', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ text: '你好，我是你的数字人主播，很高兴见到你。', voice, model: state.models.ttsModel }),
+    });
+    const d = await r.json();
+    if(!r.ok || !d.audioUrl) throw new Error(d.error || '合成失败');
+    if(previewAudio){ try{ previewAudio.pause(); }catch(e){} }
+    previewAudio = new Audio(d.audioUrl);
+    previewAudio.play();
+    toast('试听中…','success');
+  }catch(e){ toast('试听失败：'+e.message,'error'); }
+}
+
+/* 从账号动态拉取可用模型清单 */
+async function loadModels(force){
+  const src = document.getElementById('model-source');
+  if(src) src.textContent = '正在从你的账号获取可用模型…';
+  try{
+    const r = await fetch('/api/models' + (force ? '?refresh=1' : ''));
+    const d = await r.json();
+    state.catalog = d;
+    const fill = (id, arr) => {
+      const dl = document.getElementById(id);
+      if(dl) dl.innerHTML = (arr||[]).map(o=>{
+        const v = (o && o.id) || o || '';
+        const nm = (o && o.name) || v;
+        return `<option value="${escapeAttr(v)}">${escapeHtml(nm)}</option>`;
+      }).join('');
+    };
+    fill('dl-video', d.video);
+    fill('dl-tts', d.tts);
+    fill('dl-voice', d.voices);
+    if(src){
+      if(d.source==='api'){
+        src.innerHTML = `已从你的账号获取 <strong>${d.count}</strong> 个模型（视频模型 ${(d.video||[]).length} · 语音模型 ${(d.tts||[]).length} · 音色 ${(d.voices||[]).length}）。下拉可直接选，也可以手动输入任意模型 ID。`;
+      } else if(d.source==='none'){
+        src.textContent = '未配置 API Key，当前显示内置清单；填入并保存 Key 后会自动获取你账号下的全部模型。可直接手动输入模型 ID。';
+      } else {
+        src.textContent = `未能从账号获取模型（${d.error||'未知原因'}），已使用内置清单；可直接手动输入模型 ID，或检查 Key 后点「刷新模型列表」。`;
+      }
+    }
+    renderModelSettings();
+  }catch(e){
+    if(src) src.textContent = '获取模型清单失败：' + e.message + '（可直接手动输入模型 ID）';
+  }
+}
+
+/* 保存模型设置 */
+async function saveModels(){
+  const val = id => { const el = document.getElementById(id); return el ? String(el.value||'').trim() : ''; };
+  const payload = {
+    videoModel: val('model-video') || state.models.videoModel,
+    resolution: val('model-resolution') || state.models.resolution,
+    ttsModel: val('model-tts') || state.models.ttsModel,
+    voice: val('model-voice') || state.models.voice,
+  };
+  if(!payload.videoModel || !payload.ttsModel || !payload.voice){ toast('模型与音色不能为空','error'); return; }
+  try{
+    const r = await fetch('/api/config', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '保存失败');
+    state.models = { videoModel:d.videoModel, ttsModel:d.ttsModel, voice:d.voice, resolution:d.resolution };
+    toast('模型设置已保存','success');
+  }catch(e){ toast('保存失败：'+e.message,'error'); }
+}
+
+/* 把 state.models 回填到设置页下拉框 */
+function renderModelSettings(){
+  const set = (id,v)=>{ const el=document.getElementById(id); if(el) el.value=v; };
+  set('model-video', state.models.videoModel);
+  set('model-resolution', state.models.resolution);
+  set('model-tts', state.models.ttsModel);
+  set('model-voice', state.models.voice);
+  if(!state.catalog) loadModels(false);
+}
+
+function showGeneratedResult(h){
+  const el = document.getElementById('gen-result');
+  el.classList.add('show');
+  const src = (h && h.lastVideo) ? h.lastVideo : '';
+  el.innerHTML = src
+    ? `<video src="${src}" controls playsinline style="width:100%;border-radius:var(--r-control);background:#000;max-height:520px"></video>
+       <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+         <a class="btn primary sm" href="${src}" download>下载 MP4</a>
+         <span class="muted" style="font-size:11.5px">由 ${escapeHtml(h.lastModel || state.models.videoModel)} 生成 · AI 合成内容请按规定标注</span>
+       </div>`
+    : `<div style="padding:20px;text-align:center;color:var(--ink-3)">视频暂不可用</div>`;
+}
+
+function deployAction(kind){
+  const h = state.humans.find(x=>x.id===state.current);
+  if(!h) return;
+  if(!h.lastVideo){ toast('请先生成视频','error'); return; }
+  const origin = location.origin;
+  let path;
+  if(kind==='mp4'){
+    path = h.lastVideo;
+  } else if(kind==='html'){
+    path = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>${escapeHtml(h.name)} · 数字人播放器</title><body style="margin:0;background:#111;display:grid;place-items:center;min-height:100vh"><video src="${origin}${h.lastVideo}" controls playsinline autoplay style="max-width:100%;max-height:100vh"></video></body></html>`;
+  } else {
+    path = `<iframe src="${origin}${h.lastVideo}" width="360" height="640" frameborder="0" allow="autoplay" style="border-radius:12px"></iframe>`;
+  }
+  const dep = { id:'dep-'+Date.now(), humanId:h.id, kind, path, createdAt:Date.now() };
+  state.deployments.unshift(dep);
+  saveWorkspace();
+  if(h.status==='ready') h.status='published';
+  renderDetail();
+  if(kind==='iframe'){
+    if(navigator.clipboard){ navigator.clipboard.writeText(path).then(()=>toast('iframe 嵌入代码已复制','success')).catch(()=>toast('iframe 代码：'+path)); }
+    else toast('iframe 代码：'+path);
+  } else if(kind==='html'){
+    const blob = new Blob([path], {type:'text/html'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${h.name}-player.html`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('网页播放器已导出','success');
+  } else {
+    const a = document.createElement('a');
+    a.href = h.lastVideo; a.download = `${h.name}.mp4`;
+    a.click();
+    toast('已开始下载 MP4','success');
+  }
+}
+
+function renameCurrent(){
+  const h = state.humans.find(x=>x.id===state.current);
+  if(!h) return;
+  openRenameModal(h);
+}
+function deleteCurrent(){
+  openDeleteModal(state.current);
+}
+
+/* ============================================================
+   供应商设置
+   ============================================================ */
+function renderProviders(){
+  const grid = document.getElementById('provider-grid');
+  grid.innerHTML = providers.map(p=>{
+    const saved = providerHasKey(p.id);
+    const keyVal = getProviderKey(p.id);
+    return `
+      <div class="provider-card ${p.isDefault?'default':''}">
+        <div class="provider-head">
+          <div>
+            <h3>${escapeHtml(p.name)}</h3>
+            <div class="sub">${escapeHtml(p.sub)}</div>
+          </div>
+          ${p.isDefault?'<span class="badge accent">默认接入</span>':''}
+        </div>
+        <div class="provider-desc">${escapeHtml(p.desc)}</div>
+        <div class="provider-free">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          ${escapeHtml(p.free)}
+        </div>
+        <div class="guide">
+          <strong>填写步骤</strong>
+          <ol>${p.guide.map(s=>`<li>${escapeHtml(s)}</li>`).join('')}</ol>
+        </div>
+        <button class="btn sm" style="align-self:flex-start" onclick="window.open('${p.applyUrl}','_blank')">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg>
+          申请 Key
+        </button>
+        <div class="key-row">
+          <input type="password" placeholder="粘贴 sk-..." value="${escapeAttr(keyVal)}" id="key-input-${p.id}" />
+          <button class="btn primary sm" onclick="saveKey('${p.id}')">保存</button>
+        </div>
+        <div class="key-status ${saved?'saved':'empty'}" id="key-status-${p.id}">
+          ${saved
+            ? '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>已配置'
+            : '<span>未配置</span>'}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function saveKey(pid){
+  const input = document.getElementById('key-input-'+pid);
+  const val = input.value.trim();
+  if(!val){ toast('请先粘贴 Key','error'); return; }
+  const status = document.getElementById('key-status-'+pid);
+  if(pid==='dashscope'){
+    try{
+      const ok = await saveDashKey(val);
+      if(!ok){ toast('保存失败，请重试','error'); return; }
+      input.value = '';
+      status.className = 'key-status saved';
+      status.innerHTML = '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>已配置';
+      toast('DashScope Key 已保存到本机服务','success');
+      state.catalog = null; loadModels(true);
+    }catch(e){ toast('保存失败：'+e.message,'error'); }
+    return;
+  }
+  setProviderKey(pid, val);
+  status.className = 'key-status saved';
+  status.innerHTML = '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>已配置';
+  toast('Key 已保存','success');
+}
+
+/* ============================================================
+   教程
+   ============================================================ */
+function renderTutorials(){
+  document.getElementById('tutorials-list').innerHTML = tutorials.map(t=>`
+    <div class="tutorial-card">
+      <h3>${escapeHtml(t.name)}<span class="badge ${t.tagClass||''}">${escapeHtml(t.tag)}</span></h3>
+      <p class="intro">${escapeHtml(t.intro)}</p>
+      <ol>${t.steps.map(s=>`<li>${escapeHtml(s)}</li>`).join('')}</ol>
+      ${t.warn?`<div class="warn">${escapeHtml(t.warn)}</div>`:''}
+    </div>
+  `).join('');
+}
+
+/* ============================================================
+   Modal / Toast / 工具函数
+   ============================================================ */
+function openDeleteModal(id){
+  const h = state.humans.find(x=>x.id===id);
+  if(!h) return;
+  state.modalAction = ()=>{
+    state.humans = state.humans.filter(x=>x.id!==id);
+    saveWorkspace({ deletedIds:[id], immediate:true });
+    renderManage();
+    renderHumans();
+    toast('已删除','success');
+    // 删掉的正好是详情页正在看的那个 → 立刻退出，否则停在空气页面
+    if(state.current===id){
+      state.current = null;
+      state.scriptHumanId = null;
+      if(state.route==='detail') goto('humans');
+    }
+  };
+  document.getElementById('modal-title').textContent = '删除数字人';
+  document.getElementById('modal-desc').textContent = `删除「${h.name}」后无法恢复，确定要删除吗？`;
+  document.getElementById('modal-field').classList.add('hidden');
+  document.getElementById('modal-confirm').textContent = '确认删除';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function openRenameModal(h){
+  state.modalAction = ()=>{
+    const newName = document.getElementById('modal-input').value.trim();
+    if(!newName){ toast('名称不能为空','error'); return; }
+    h.name = newName;
+    saveWorkspace();
+    renderDetail();
+    renderManage();
+    renderHumans();
+    toast('已重命名','success');
+  };
+  document.getElementById('modal-title').textContent = '重命名数字人';
+  document.getElementById('modal-desc').textContent = `将「${h.name}」重命名为：`;
+  document.getElementById('modal-field').classList.remove('hidden');
+  document.getElementById('modal-label').textContent = '新名称';
+  document.getElementById('modal-input').value = h.name;
+  document.getElementById('modal-confirm').textContent = '确认';
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('modal-input').focus(), 100);
+}
+
+function renameHuman(id){
+  const h = state.humans.find(x=>x.id===id);
+  if(h) openRenameModal(h);
+}
+
+function closeModal(){
+  document.getElementById('modal-overlay').classList.remove('open');
+  state.modalAction = null;
+}
+function confirmModal(){
+  const action = state.modalAction;
+  closeModal();
+  if(action) action();
+}
+
+function toast(msg, kind){
+  const container = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast' + (kind==='success'?' success':kind==='error'?' error':'');
+  t.innerHTML = `<span class="toast-dot"></span><span>${escapeHtml(msg)}</span>`;
+  container.appendChild(t);
+  setTimeout(()=>t.classList.add('show'), 10);
+  setTimeout(()=>{
+    t.classList.remove('show');
+    setTimeout(()=>t.remove(), 300);
+  }, 3200);
+}
+
+function escapeHtml(s){
+  return String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s){
+  return String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function formatDate(ts){
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function formatTime(ts){
+  const d = new Date(ts);
+  return `${formatDate(ts)} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+/* ---------- 数据导出/清空 ---------- */
+function exportWorkspace(){
+  const data = JSON.stringify({ humans:state.humans, deployments:state.deployments }, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `nexa-workspace-${formatDate(Date.now())}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('已导出 JSON 备份','success');
+}
+function clearWorkspace(){
+  if(!confirm('清空所有数字人数据？此操作不可撤销。')) return;
+  state.humans = [];
+  state.deployments = [];
+  saveWorkspace({ replaceAll:true, immediate:true });
+  renderHumans();
+  renderManage();
+  toast('数据已清空','success');
+}
+
+/* ============================================================
+   校园计划：角色库 / 模板播报 / 问答脚本 / 合规留痕 / 分享
+   ============================================================ */
+function campusState(){
+  if(!state.campus){
+    state.campus = { tab:'roles', roles:[], templates:[], faqs:[], shares:[], audit:[], error:'',
+      tplId:'', tplValues:{}, qaRole:'', qaIntro:'', qaOutro:'', qaPicked:[],
+      previewScript:'', previewLabel:'', targetHuman:'', sharePreset:'', idemKey:'', checkResult:null };
+  }
+  return state.campus;
+}
+function campusReqId(){
+  return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'r'+Date.now().toString(36)+Math.random().toString(16).slice(2);
+}
+function campusIdemKey(){
+  const c = campusState();
+  if(!c.idemKey) c.idemKey = campusReqId();
+  return c.idemKey;
+}
+async function campusApi(path, opts){
+  opts = opts || {};
+  const init = { method: opts.method || 'GET', headers: { 'X-Request-Id': campusReqId() } };
+  if(opts.body !== undefined){ init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.body); }
+  const r = await fetch(path, init);
+  let d = {};
+  try{ d = await r.json(); }catch(e){ /* 非 JSON 响应，保留 status */ }
+  if(!r.ok){
+    const err = new Error(d.error || ('请求失败 HTTP '+r.status));
+    err.field = d.field;
+    err.data = d;
+    err.status = r.status;
+    throw err;
+  }
+  return d;
+}
+async function campusLoad(tab){
+  const c = campusState();
+  c.error = '';
+  try{
+    if(tab==='templates'){
+      const [r,t] = await Promise.all([campusApi('/api/roles'), campusApi('/api/templates')]);
+      c.roles = r.roles||[]; c.templates = t.templates||[];
+    } else if(tab==='qa'){
+      const [r,f] = await Promise.all([campusApi('/api/roles'), campusApi('/api/faqs')]);
+      c.roles = r.roles||[]; c.faqs = f.faqs||[];
+    } else if(tab==='audit'){
+      const [r,a] = await Promise.all([campusApi('/api/roles'), campusApi('/api/audit?limit=80')]);
+      c.roles = r.roles||[]; c.audit = a.audit||[];
+    } else if(tab==='shares'){
+      const [r,s] = await Promise.all([campusApi('/api/roles'), campusApi('/api/shares')]);
+      c.roles = r.roles||[]; c.shares = s.shares||[];
+    } else {
+      const r = await campusApi('/api/roles');
+      c.roles = r.roles||[];
+    }
+  }catch(e){
+    c.error = e.message || '加载失败';
+  }
+}
+async function renderCampus(){
+  const c = campusState();
+  if(!c.targetHuman || !state.humans.some(h=>h.id===c.targetHuman)) c.targetHuman = state.humans[0] ? state.humans[0].id : '';
+  document.querySelectorAll('#campus-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.ctab===c.tab));
+  const body = document.getElementById('campus-body');
+  if(!body) return;
+  body.innerHTML = '<div class="panel panel-pad"><p class="muted" style="margin:0">加载中…</p></div>';
+  await campusLoad(c.tab);
+  if(state.route!=='campus') return;
+  body.innerHTML = c.error
+    ? `<div class="panel panel-pad"><p class="muted" style="margin:0 0 12px">${escapeHtml(c.error)}</p><button class="btn sm" data-action="reload">重试</button></div>`
+    : campusToolbarHtml() + campusBodyHtml(c.tab);
+  bindCampus();
+}
+function roleNameOf(id){
+  const r = campusState().roles.find(x=>x.id===id);
+  return r ? r.name : '';
+}
+function campusToolbarHtml(){
+  const c = campusState();
+  const opts = state.humans.map(h=>{
+    const rn = h.roleId ? roleNameOf(h.roleId) : '';
+    return `<option value="${escapeAttr(h.id)}" ${h.id===c.targetHuman?'selected':''}>${escapeHtml(h.name)}${rn?(' · '+escapeHtml(rn)):''}</option>`;
+  }).join('');
+  if(!state.humans.length){
+    return `<div class="campus-toolbar">
+      <div class="campus-toolbar-hint">还没有数字人，先创建一个，才能把稿件填进去。</div>
+      <button class="btn sm primary" data-action="go-create">去创建数字人</button>
+    </div>`;
+  }
+  return `<div class="campus-toolbar">
+    <div><span class="campus-toolbar-label">目标数字人</span><select id="campus-target">${opts}</select></div>
+    <div class="campus-toolbar-hint">生成好的稿件可一键填入该数字人的口播稿</div>
+  </div>`;
+}
+function campusBodyHtml(tab){
+  if(tab==='templates') return campusTemplatesHtml();
+  if(tab==='qa') return campusQaHtml();
+  if(tab==='audit') return campusAuditHtml();
+  if(tab==='shares') return campusSharesHtml();
+  return campusRolesHtml();
+}
+function campusPreviewHtml(){
+  const c = campusState();
+  if(!c.previewScript) return '';
+  const count = c.previewScript.replace(/\s/g,'').length;
+  return `<div class="panel panel-pad campus-preview">
+    <div class="campus-card-head"><h3 class="campus-h3">${escapeHtml(c.previewLabel||'稿件预览')}</h3><span class="badge">${count} 字</span></div>
+    <pre class="campus-preview-text">${escapeHtml(c.previewScript)}</pre>
+    <div class="campus-actions">
+      <button class="btn sm primary" data-action="apply-script">填入当前数字人</button>
+      <button class="btn sm" data-action="copy-script">复制稿件</button>
+      <button class="btn sm" data-action="clear-preview">收起</button>
+    </div>
+  </div>`;
+}
+function campusRolesHtml(){
+  const c = campusState();
+  const current = state.humans.find(h=>h.id===c.targetHuman);
+  const cards = c.roles.map(r=>{
+    const assigned = !!(current && current.roleId===r.id);
+    return `<article class="campus-card">
+      <div class="campus-card-head">
+        <h3>${escapeHtml(r.name)}</h3>
+        ${r.builtin?'<span class="badge">内置</span>':''}
+        ${assigned?'<span class="badge green">当前角色</span>':''}
+      </div>
+      <p class="campus-card-sub">${escapeHtml(r.title||'')}${r.tone?(' · '+escapeHtml(r.tone)):''}</p>
+      ${r.stylePrompt?`<p class="campus-card-text">${escapeHtml(r.stylePrompt)}</p>`:''}
+      ${r.presetScript?`<p class="campus-card-script">${escapeHtml(r.presetScript)}</p>`:''}
+      <div class="campus-tags">${(r.tags||[]).map(t=>`<span class="campus-tag">${escapeHtml(t)}</span>`).join('')}</div>
+      <div class="campus-actions">
+        <button class="btn sm${assigned?'':' primary'}" data-action="assign-role" data-id="${escapeAttr(r.id)}">${assigned?'取消当前角色':'设为当前数字人角色'}</button>
+        ${r.presetScript?`<button class="btn sm" data-action="use-role-script" data-id="${escapeAttr(r.id)}">预置稿填入</button>`:''}
+        ${r.builtin?'':`<button class="btn sm" data-action="del-role" data-id="${escapeAttr(r.id)}">删除</button>`}
+      </div>
+    </article>`;
+  }).join('');
+  return `<div class="campus-grid">
+    <div class="panel panel-pad">
+      <h3 class="campus-h3">新增角色</h3>
+      <p class="campus-form-hint">角色决定稿件的说话方式；内置角色可直接使用，也可修改。</p>
+      <form data-form="role">
+        <div class="field"><label>角色名称 *</label><input name="name" maxlength="40" placeholder="例如：实验中心讲解员"></div>
+        <div class="field"><label>职责 / 场景</label><input name="title" maxlength="60" placeholder="例如：实验室安全须知讲解"></div>
+        <div class="field"><label>语气</label><input name="tone" maxlength="40" placeholder="例如：耐心、口语化"></div>
+        <div class="field"><label>风格提示</label><textarea name="stylePrompt" rows="2" maxlength="500" placeholder="描述这个角色怎么说话"></textarea></div>
+        <div class="field"><label>预置口播稿</label><textarea name="presetScript" rows="3" maxlength="2000" placeholder="可选，创建后可直接套用"></textarea></div>
+        <div class="field"><label>标签</label><input name="tags" maxlength="120" placeholder="用逗号分隔，如 教学,安全"></div>
+        <p class="campus-error" data-error hidden></p>
+        <button class="btn primary" type="submit">保存角色</button>
+      </form>
+    </div>
+    ${cards || '<div class="panel panel-pad"><p class="muted" style="margin:0">还没有角色，先新增一个。</p></div>'}
+  </div>`;
+}
+function campusTemplatesHtml(){
+  const c = campusState();
+  const cards = c.templates.map(t=>`
+    <article class="campus-card">
+      <div class="campus-card-head"><h3>${escapeHtml(t.title)}</h3><span class="badge">${escapeHtml(t.category||'自定义')}</span></div>
+      <p class="campus-card-sub">${t.durationHint?escapeHtml(t.durationHint)+' · ':''}${(t.placeholders||[]).length} 个变量${(t.placeholders||[]).length?'：'+t.placeholders.map(k=>escapeHtml(k)).join('、'):''}</p>
+      <p class="campus-card-script">${escapeHtml(t.script)}</p>
+      <div class="campus-actions">
+        <button class="btn sm primary" data-action="tpl-open" data-id="${escapeAttr(t.id)}">填写变量</button>
+        ${t.builtin?'':`<button class="btn sm" data-action="del-tpl" data-id="${escapeAttr(t.id)}">删除</button>`}
+      </div>
+    </article>`).join('');
+  const tpl = c.templates.find(t=>t.id===c.tplId);
+  const varsForm = tpl ? `
+    <div class="panel panel-pad">
+      <h3 class="campus-h3">填写「${escapeHtml(tpl.title)}」变量</h3>
+      <form data-form="template-vars" data-id="${escapeAttr(tpl.id)}">
+        <div class="campus-var-grid">
+          ${(tpl.placeholders||[]).map(k=>`<div class="field"><label>${escapeHtml(k)}</label><input name="v_${escapeAttr(k)}" maxlength="200" value="${escapeAttr((c.tplValues||{})[k]||'')}"></div>`).join('') || '<p class="muted" style="margin:0">这个模板没有变量，直接生成即可。</p>'}
+        </div>
+        <p class="campus-error" data-error hidden></p>
+        <div class="campus-actions" style="margin-top:10px">
+          <button class="btn primary" type="submit">生成稿件</button>
+          <button class="btn sm" type="button" data-action="tpl-close">收起</button>
+        </div>
+      </form>
+    </div>` : '';
+  return `${campusPreviewHtml()}
+  ${varsForm}
+  <div class="campus-grid">
+    ${cards || '<div class="panel panel-pad"><p class="muted" style="margin:0">还没有模板。</p></div>'}
+    <div class="panel panel-pad">
+      <h3 class="campus-h3">新建模板</h3>
+      <form data-form="template">
+        <div class="field"><label>模板名称 *</label><input name="title" maxlength="60" placeholder="例如：开放日欢迎词"></div>
+        <div class="field"><label>分类</label><input name="category" maxlength="30" placeholder="例如：仪式活动"></div>
+        <div class="field"><label>模板话术 *</label><textarea name="script" rows="4" maxlength="4000" placeholder="用 {{date}}、{{place}} 这样的变量占位"></textarea><div class="hint">支持 {{变量名}}，字母、数字、下划线</div></div>
+        <div class="field"><label>时长提示</label><input name="durationHint" maxlength="30" placeholder="例如：60–90 秒"></div>
+        <p class="campus-error" data-error hidden></p>
+        <button class="btn primary" type="submit">保存模板</button>
+      </form>
+    </div>
+  </div>`;
+}
+function campusQaHtml(){
+  const c = campusState();
+  const picked = c.qaPicked || [];
+  const faqList = c.faqs.length ? c.faqs.map(f=>`
+    <label class="campus-faq">
+      <input type="checkbox" name="faq" value="${escapeAttr(f.id)}" ${picked.includes(f.id)?'checked':''}>
+      <span><b>${escapeHtml(f.question)}</b><em>${escapeHtml(f.answer)}</em></span>
+    </label>`).join('') : '<p class="muted" style="margin:0">还没有问答，先在右侧添加一条。</p>';
+  const roleOpts = '<option value="">不指定角色</option>' + c.roles.map(r=>
+    `<option value="${escapeAttr(r.id)}" ${c.qaRole===r.id?'selected':''}>${escapeHtml(r.name)}</option>`).join('');
+  return `${campusPreviewHtml()}
+  <div class="campus-grid">
+    <div class="panel panel-pad">
+      <h3 class="campus-h3">选择问答（可多选）</h3>
+      <form data-form="qa">
+        <div class="campus-faq-list">${faqList}</div>
+        <p class="campus-error" data-error hidden></p>
+        <button class="btn primary" type="submit">生成播报脚本</button>
+      </form>
+    </div>
+    <div class="panel panel-pad">
+      <h3 class="campus-h3">脚本设置</h3>
+      <div class="field"><label>角色语气</label><select id="qa-role">${roleOpts}</select></div>
+      <div class="field"><label>开场白</label><textarea id="qa-intro" rows="2" maxlength="300" placeholder="留空使用默认开场">${escapeHtml(c.qaIntro)}</textarea></div>
+      <div class="field"><label>结束语</label><textarea id="qa-outro" rows="2" maxlength="300" placeholder="留空使用默认结束语">${escapeHtml(c.qaOutro)}</textarea></div>
+      <div class="field"><label>新增问答</label>
+        <form data-form="faq">
+          <input name="question" maxlength="200" placeholder="问题">
+          <textarea name="answer" rows="2" maxlength="1000" placeholder="答案" style="margin-top:6px"></textarea>
+          <input name="category" maxlength="30" placeholder="分类（可选）" style="margin-top:6px">
+          <p class="campus-error" data-error hidden></p>
+          <button class="btn sm" type="submit" style="margin-top:8px">添加问答</button>
+        </form>
+      </div>
+    </div>
+  </div>`;
+}
+function campusAuditHtml(){
+  const c = campusState();
+  const statusText = { pending:'待审核', approved:'已通过', rejected:'已驳回', recorded:'已留痕' };
+  const typeText = { generate:'生成', share:'分享', script:'脚本', role:'角色', template:'模板', faq:'问答' };
+  const rows = c.audit.length ? c.audit.map(a=>{
+    const hits = ((a.compliance && a.compliance.hits) || []).map(h=>h.term);
+    return `<tr>
+      <td style="white-space:nowrap">${formatTime(a.createdAt)}</td>
+      <td>${escapeHtml(typeText[a.type]||a.type||'')}</td>
+      <td>${escapeHtml(a.targetName||'')}<div class="muted" style="font-size:11px">${escapeHtml(a.detail||'')}</div><div class="muted" style="font-size:10px;opacity:.7">#${escapeHtml(String(a.requestId||a.id).slice(0,8))}</div></td>
+      <td><span class="badge ${a.status==='approved'?'green':''}">${escapeHtml(statusText[a.status]||a.status)}</span></td>
+      <td>${hits.length?hits.map(h=>`<span class="campus-tag danger">${escapeHtml(h)}</span>`).join(' '):'<span class="muted">未命中</span>'}</td>
+      <td style="white-space:nowrap">${a.status==='pending'?`<button class="btn sm primary" data-action="review" data-id="${escapeAttr(a.id)}" data-decision="approved">通过</button> <button class="btn sm" data-action="review" data-id="${escapeAttr(a.id)}" data-decision="rejected">驳回</button>`:''}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="6" class="muted">还没有留痕记录。</td></tr>';
+  return `<div class="panel panel-pad" style="margin-bottom:14px">
+    <h3 class="campus-h3">敏感词自检</h3>
+    <form data-form="check">
+      <div class="field"><label>待检查文本</label><textarea name="text" rows="3" maxlength="4000" placeholder="粘贴口播稿或分享标题，检查是否命中敏感词"></textarea></div>
+      <p class="campus-error" data-error hidden></p>
+      <button class="btn primary" type="submit">开始检查</button>
+    </form>
+    ${c.checkResult?`<div class="campus-check ${c.checkResult.passed?'ok':'bad'}">${c.checkResult.passed?'未命中敏感词，可以继续。':`命中 ${c.checkResult.hits.length} 处：${c.checkResult.hits.map(h=>escapeHtml(h.term)).join('、')}`}</div>`:''}
+  </div>
+  <div class="panel panel-pad">
+    <div class="campus-card-head" style="margin-bottom:10px"><h3 class="campus-h3" style="margin:0">操作留痕</h3><span class="badge">最近 ${c.audit.length} 条</span></div>
+    <div class="campus-table-wrap"><table class="campus-table">
+      <thead><tr><th>时间</th><th>类型</th><th>对象</th><th>状态</th><th>合规</th><th>处理</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+  </div>`;
+}
+function campusSharesHtml(){
+  const c = campusState();
+  const h = state.humans.find(x=>x.id===c.targetHuman);
+  let videos = (h && Array.isArray(h.videos) ? h.videos : []).slice(0,20);
+  // 新流程只写 h.lastVideo、不一定往 videos 里追加；不兜底的话分享下拉永远是空的
+  if(h && h.lastVideo && !videos.some(v=>v.path===h.lastVideo)){
+    videos = [{ path:h.lastVideo, createdAt: h.updatedAt || h.createdAt, model: h.lastModel || '默认模型' }, ...videos];
+  }
+  const videoOpts = videos.map(v=>`<option value="${escapeAttr(v.path)}" ${c.sharePreset===v.path?'selected':''}>${formatTime(v.createdAt)} · ${escapeHtml(v.model||'默认模型')}</option>`).join('');
+  const statusText = { active:'可访问', pending:'待审核', revoked:'已停止', rejected:'已驳回' };
+  const cards = c.shares.map(s=>`
+    <article class="campus-card">
+      <div class="campus-card-head"><h3>${escapeHtml(s.title)}</h3><span class="badge ${s.status==='active'?'green':''}">${escapeHtml(statusText[s.status]||s.status)}</span></div>
+      <p class="campus-card-sub">${escapeHtml(s.humanName||'')} · ${s.views||0} 次访问 · ${s.expiresAt?('至 '+formatTime(s.expiresAt)):'长期有效'}${s.passcodeProtected?' · 需口令':''}</p>
+      <p class="campus-card-text" style="font-family:ui-monospace,Menlo,monospace;font-size:12px">/s/${escapeHtml(String(s.token||'').slice(0,10))}…</p>
+      <div class="campus-actions">
+        <button class="btn sm" data-action="copy-share" data-token="${escapeAttr(s.token)}" ${s.status==='active'?'':'disabled'}>复制链接</button>
+        <a class="btn sm" href="/s/${escapeAttr(s.token)}" target="_blank" rel="noopener" ${s.status==='active'?'':'style="pointer-events:none;opacity:.5"'}>打开</a>
+        ${s.status==='revoked'?'':`<button class="btn sm" data-action="revoke-share" data-id="${escapeAttr(s.id)}">停止分享</button>`}
+      </div>
+    </article>`).join('');
+  return `<div class="campus-grid">
+    <div class="panel panel-pad">
+      <h3 class="campus-h3">创建分享链接</h3>
+      <form data-form="share">
+        <div class="field"><label>视频</label><select name="videoPath" ${videos.length?'':'disabled'}>${videoOpts || '<option value="">该数字人还没有生成视频</option>'}</select></div>
+        <div class="field"><label>标题</label><input name="title" maxlength="80" placeholder="例如：校园开放日介绍"></div>
+        <div class="field"><label>说明</label><textarea name="note" rows="2" maxlength="300" placeholder="可选，会显示在播放页"></textarea></div>
+        <div class="field-row">
+          <div class="field"><label>有效期</label><select name="expiresInHours"><option value="24">1 天</option><option value="72" selected>3 天</option><option value="168">7 天</option><option value="">长期</option></select></div>
+          <div class="field"><label>访问口令</label><input name="passcode" maxlength="24" placeholder="留空则不需口令"></div>
+        </div>
+        <input type="hidden" name="idempotencyKey" value="${escapeAttr(campusIdemKey())}">
+        <p class="campus-error" data-error hidden></p>
+        <button class="btn primary" type="submit" ${videos.length?'':'disabled'}>生成分享链接</button>
+      </form>
+    </div>
+    ${cards || '<div class="panel panel-pad"><p class="muted" style="margin:0">还没有分享记录。</p></div>'}
+  </div>`;
+}
+function bindCampus(){
+  const body = document.getElementById('campus-body');
+  if(!body) return;
+  const target = body.querySelector('#campus-target');
+  if(target) target.addEventListener('change', ()=>{
+    campusState().targetHuman = target.value;
+    if(campusState().tab==='shares') renderCampus();
+  });
+  body.querySelectorAll('form[data-form]').forEach(f=>{
+    f.addEventListener('submit', e=>{ e.preventDefault(); campusSubmit(f); });
+  });
+}
+function campusFieldError(form, err){
+  const box = form.querySelector('[data-error]');
+  if(box){ box.hidden = false; box.textContent = err.message || '操作失败'; }
+  else toast(err.message || '操作失败','error');
+  if(err.field){
+    const input = form.querySelector(`[name="${err.field}"]`);
+    if(input){
+      input.classList.add('invalid');
+      input.focus();
+      input.addEventListener('input', ()=>input.classList.remove('invalid'), { once:true });
+    }
+  }
+  if(err.data && Array.isArray(err.data.missing)){
+    err.data.missing.forEach(k=>{
+      const i = form.querySelector(`[name="v_${k}"]`);
+      if(i) i.classList.add('invalid');
+    });
+  }
+}
+async function campusSubmit(form){
+  const kind = form.dataset.form;
+  const btn = form.querySelector('button[type="submit"]');
+  if(btn && btn.disabled) return; // 界面防连点
+  if(btn){ btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = '处理中…'; }
+  const fd = new FormData(form);
+  const payload = {};
+  fd.forEach((v,k)=>{ payload[k] = v; });
+  const c = campusState();
+  try{
+    if(kind==='role'){
+      await campusApi('/api/roles', { method:'POST', body:payload });
+      form.reset(); toast('角色已保存','success'); await renderCampus();
+    } else if(kind==='template'){
+      await campusApi('/api/templates', { method:'POST', body:payload });
+      form.reset(); toast('模板已保存','success'); await renderCampus();
+    } else if(kind==='template-vars'){
+      const values = {};
+      Object.keys(payload).forEach(k=>{ if(k.indexOf('v_')===0) values[k.slice(2)] = payload[k]; });
+      const d = await campusApi('/api/templates/'+encodeURIComponent(form.dataset.id)+'/render', { method:'POST', body:{ values } });
+      c.tplValues = values;
+      c.previewScript = d.script;
+      c.previewLabel = '模板稿件：'+((d.template && d.template.title) || '');
+      await renderCampus();
+      toast('稿件已生成，确认后可填入数字人','success');
+    } else if(kind==='qa'){
+      const ids = Array.from(form.querySelectorAll('input[name="faq"]:checked')).map(x=>x.value);
+      c.qaPicked = ids;
+      c.qaRole = (document.getElementById('qa-role')||{}).value || '';
+      c.qaIntro = (document.getElementById('qa-intro')||{}).value || '';
+      c.qaOutro = (document.getElementById('qa-outro')||{}).value || '';
+      if(!ids.length){
+        const err = new Error('请至少勾选一条问答');
+        err.field = 'faq';
+        throw err;
+      }
+      const d = await campusApi('/api/scripts/qa', { method:'POST', body:{ faqIds:ids, roleId:c.qaRole, intro:c.qaIntro, outro:c.qaOutro } });
+      c.previewScript = d.script;
+      c.previewLabel = '问答脚本';
+      await renderCampus();
+      toast('已生成 '+d.charCount+' 字稿件','success');
+    } else if(kind==='faq'){
+      await campusApi('/api/faqs', { method:'POST', body:payload });
+      form.reset(); toast('问答已添加','success'); await renderCampus();
+    } else if(kind==='check'){
+      const d = await campusApi('/api/compliance/check', { method:'POST', body:{ text:payload.text } });
+      c.checkResult = d;
+      await renderCampus();
+    } else if(kind==='share'){
+      const d = await campusApi('/api/shares', { method:'POST', body:payload });
+      c.idemKey = '';
+      c.sharePreset = '';
+      await renderCampus();
+      toast(d.replay ? '同样的分享已存在，返回原链接' : '分享链接已生成','success');
+      if(d.url){ try{ await navigator.clipboard.writeText(location.origin + d.url); }catch(e){ /* 需手动复制 */ } }
+    }
+  }catch(e){
+    campusFieldError(form, e);
+  }finally{
+    if(btn && btn.isConnected){ btn.disabled = false; btn.textContent = btn.dataset.label || '提交'; }
+  }
+}
+async function campusApplyScript(script){
+  const c = campusState();
+  const h = state.humans.find(x=>x.id===c.targetHuman);
+  if(!h) return toast('请先选择目标数字人','error');
+  if(!script) return toast('没有可填入的稿件','error');
+  // 以前直接覆盖 h.script：用户手写的口播稿会被静默清掉
+  const old = (h.script || '').trim();
+  if(old && old !== script.trim()){
+    if(!confirm(`「${h.name}」已有口播稿（${old.length} 字），用新稿件覆盖？\n\n取消则保留原稿。`)) return;
+  }
+  h.script = script;
+  h.updatedAt = Date.now();
+  saveWorkspace();
+  state.current = h.id;
+  goto('detail');
+  toast('稿件已填入数字人，可直接生成视频','success');
+}
+async function campusCopy(text){
+  try{ await navigator.clipboard.writeText(text); toast('已复制','success'); }
+  catch(e){ toast('复制失败，请手动选择链接','error'); }
+}
+async function campusDelete(url, ask){
+  if(!confirm(ask || '确定删除？')) return;
+  try{ await campusApi(url, { method:'DELETE' }); toast('已删除','success'); await renderCampus(); }
+  catch(e){ toast(e.message,'error'); }
+}
+async function campusClick(e){
+  const b = e.target.closest('[data-action]');
+  if(!b) return;
+  const a = b.dataset.action;
+  const c = campusState();
+  if(a==='reload') return renderCampus();
+  if(a==='go-create') return goto('create');
+  if(a==='tpl-open'){ c.tplId = b.dataset.id; c.tplValues = {}; return renderCampus(); }
+  if(a==='tpl-close'){ c.tplId = ''; c.tplValues = {}; return renderCampus(); }
+  if(a==='del-role') return campusDelete('/api/roles/'+encodeURIComponent(b.dataset.id), '删除这个角色？已填进数字人的稿件不受影响。');
+  if(a==='del-tpl') return campusDelete('/api/templates/'+encodeURIComponent(b.dataset.id), '删除这个模板？');
+  if(a==='revoke-share'){
+    if(!confirm('停止分享后，这个链接立刻失效，确定继续？')) return;
+    try{ await campusApi('/api/shares/'+encodeURIComponent(b.dataset.id), { method:'DELETE' }); toast('已停止分享','success'); await renderCampus(); }
+    catch(err){ toast(err.message,'error'); }
+    return;
+  }
+  if(a==='assign-role'){
+    const h = state.humans.find(x=>x.id===c.targetHuman);
+    if(!h) return toast('请先选择数字人','error');
+    h.roleId = h.roleId===b.dataset.id ? '' : b.dataset.id;
+    saveWorkspace();
+    toast(h.roleId?'已设为该数字人的角色':'已取消角色','success');
+    return renderCampus();
+  }
+  if(a==='use-role-script'){
+    const r = c.roles.find(x=>x.id===b.dataset.id);
+    if(!r || !r.presetScript) return;
+    return campusApplyScript(r.presetScript);
+  }
+  if(a==='apply-script') return campusApplyScript(c.previewScript);
+  if(a==='copy-script') return campusCopy(c.previewScript || '');
+  if(a==='clear-preview'){ c.previewScript = ''; return renderCampus(); }
+  if(a==='copy-share') return campusCopy(location.origin + '/s/' + b.dataset.token);
+  if(a==='review'){
+    if(b.disabled) return;
+    b.disabled = true;
+    try{
+      await campusApi('/api/audit/'+encodeURIComponent(b.dataset.id)+'/review', { method:'POST', body:{ decision:b.dataset.decision } });
+      toast(b.dataset.decision==='approved'?'已通过':'已驳回','success');
+      await renderCampus();
+    }catch(err){ toast(err.message,'error'); b.disabled = false; }
+    return;
+  }
+}
+function campusOpen(tab){
+  const c = campusState();
+  c.tab = tab;
+  c.previewScript = '';
+  c.checkResult = null;
+  if(state.current) c.targetHuman = state.current;
+  goto('campus');
+}
+function campusShareVideo(index, path){
+  const h = state.humans.find(x=>x.id===state.current);
+  if(!h) return toast('请先选择一个数字人','error');
+  const v = (h.videos||[])[index];
+  const c = campusState();
+  c.tab = 'shares';
+  c.targetHuman = h.id;
+  // 索引对不上时（历史列表里含 lastVideo 兜底项）直接用明确路径，别再猜
+  c.sharePreset = path || (v ? v.path : (h.lastVideo || ''));
+  goto('campus');
+}
+const campusTabsEl = document.getElementById('campus-tabs');
+if(campusTabsEl) campusTabsEl.addEventListener('click', e=>{
+  const b = e.target.closest('button[data-ctab]');
+  if(!b) return;
+  const c = campusState();
+  c.tab = b.dataset.ctab;
+  c.previewScript = '';
+  c.checkResult = null;
+  renderCampus();
+});
+const campusBodyEl = document.getElementById('campus-body');
+if(campusBodyEl){
+  campusBodyEl.addEventListener('click', campusClick);
+  campusBodyEl.addEventListener('change', e=>{
+    const cb = e.target.closest('input[name="faq"]');
+    if(!cb) return;
+    const c = campusState();
+    const set = new Set(c.qaPicked || []);
+    if(cb.checked) set.add(cb.value); else set.delete(cb.value);
+    c.qaPicked = Array.from(set);
+  });
+}
+window.renderCampus = renderCampus;
+window.campusOpen = campusOpen;
+window.campusShareVideo = campusShareVideo;
+
+/* ---------- 全局暴露（onclick 用） ---------- */
+window.goto = goto;
+window.state = state;
+window.wizardNext = wizardNext;
+window.wizardPrev = wizardPrev;
+window.generateVideo = generateVideo;
+window.deployAction = deployAction;
+window.saveKey = saveKey;
+window.loadModels = loadModels;
+window.renameCurrent = renameCurrent;
+window.deleteCurrent = deleteCurrent;
+window.renameHuman = renameHuman;
+window.openDeleteModal = openDeleteModal;
+window.closeModal = closeModal;
+window.confirmModal = confirmModal;
+window.exportWorkspace = exportWorkspace;
+window.clearWorkspace = clearWorkspace;
+window.saveModels = saveModels;
+window.previewVoice = previewVoice;
+window.cancelGeneration = cancelGeneration;
+window.flushScriptDraft = flushScriptDraft;
+window.pollHealth = pollHealth;
+
+/* ---------- 工具：File → dataURL ---------- */
+function fileToDataUrl(file){
+  return new Promise((resolve, reject)=>{
+    const fr = new FileReader();
+    fr.onload = ()=>resolve(fr.result);
+    fr.onerror = ()=>reject(new Error('读取文件失败'));
+    fr.readAsDataURL(file);
+  });
+}
+
+/* ---------- init ---------- */
+(async function(){
+  await Promise.all([loadWorkspace(), refreshKeyState(), pollHealth()]);
+  renderHumans();
+  renderProviders();
+  renderModelSettings();
+  renderTutorials();
+  setInterval(pollHealth, 30000);
+  // 刷新/重开页面后恢复上次未完成的生成任务（继续显示进度，不中断）
+  state.humans.filter(h=>h.status==='generating' && h.taskId).forEach(h=>{ startTaskWatch(h, h.taskId); });
+})();
+
+})();
+</script>
+</body>
+</html>
